@@ -1,32 +1,152 @@
 <!doctype html><html><head><meta charset="utf-8"><title>CallRadar</title>
 <link rel="stylesheet" href="tokens.css">
 <style>
-body{width:1440px;height:850px;overflow:hidden}
-.nav{display:flex;gap:10px;padding:18px 24px 0}.nav .btn{height:46px;padding:0 24px;font-size:17px}
+html,body{height:100%;overflow:hidden}
+#app{height:100vh;display:flex;flex-direction:column}
+.titlebar{flex:none;-webkit-app-region:drag}
+.titlebar .ctl{-webkit-app-region:no-drag;cursor:pointer;letter-spacing:0}
+.titlebar .ctl span{display:inline-block;width:44px;text-align:center;color:var(--muted)}
+.titlebar .ctl span:hover{color:#fff}
+.nav{flex:none;display:flex;gap:10px;padding:16px 24px 0}.nav .btn{height:44px;padding:0 26px;font-size:17px}
 .nav .btn.on{background:var(--primary)}
-.top{display:flex;justify-content:space-between;align-items:flex-end;padding:20px 24px 0}
-h1{font-size:34px}.top p{color:var(--muted);font-size:20px;margin-top:4px}
-.add{height:50px;padding:0 32px;font-size:20px}
-.cols{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:20px 20px 0}
-.col{background:#181B22;border-radius:10px;height:574px;overflow:auto}
-.hd{background:var(--btn);padding:12px;text-align:center;color:var(--gold);font-weight:800;font-size:25px}
-.hd small{display:block;color:var(--muted);font-weight:400;font-size:16px;margin-top:4px}
-.card{background:var(--card);border:1.5px solid #786332;border-radius:8px;margin:7px 6px 0;padding:8px 10px;font-size:17px;line-height:1.3}
-.t{color:#fff;font-weight:700;font-size:18px;border-bottom:1px solid var(--divider);padding-bottom:4px;margin-bottom:4px}
-.n{color:var(--gold);font-weight:700}.j{color:var(--green);font-weight:700}.o{color:var(--silver)}.p{color:var(--gold)}
-.empty{color:var(--muted);text-align:center;margin-top:30px}
-.foot{color:var(--muted);font-size:17px;padding:16px 24px}
+.top{flex:none;display:flex;justify-content:space-between;align-items:flex-end;padding:18px 24px 0}
+h1{font-size:32px}.top p{color:var(--muted);font-size:19px;margin-top:4px}
+.add{height:48px;padding:0 30px;font-size:19px}
+#view{flex:1;min-height:0;padding:16px 20px 0;overflow:auto}
+.foot{flex:none;color:var(--muted);font-size:16px;padding:10px 24px}
+.cols{display:grid;grid-template-columns:repeat(6,minmax(190px,1fr));gap:8px;height:100%}
+.col{background:#181B22;border-radius:10px;overflow:auto;min-height:0}
+.hd{background:var(--btn);padding:10px;text-align:center;color:var(--gold);font-weight:800;font-size:24px;position:sticky;top:0}
+.hd small{display:block;color:var(--muted);font-weight:400;font-size:15px;margin-top:3px}
+.card{background:var(--card);border:1.5px solid #786332;border-radius:8px;margin:7px 6px 0;padding:8px 10px;font-size:16px;line-height:1.35;cursor:pointer}
+.card:hover{border-color:var(--gold-border)}
+.t{color:#fff;font-weight:700;font-size:17px;border-bottom:1px solid var(--divider);padding-bottom:4px;margin-bottom:4px;display:flex;justify-content:space-between}
+.n{color:var(--gold);font-weight:700}.j{color:var(--green);font-weight:700}.o{color:var(--silver)}.p{color:var(--gold);cursor:pointer;text-decoration:underline dotted}
+.empty{color:var(--muted);text-align:center;margin-top:30px;font-size:16px}
+.badge{font-size:13px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--btn);color:var(--muted);border:1px solid var(--divider)}
+.badge.red{color:var(--red);border-color:var(--red)}.badge.green{color:var(--green);border-color:var(--green)}.badge.gold{color:var(--gold);border-color:var(--gold)}
+.list{max-width:900px;margin:0 auto}.list .card{cursor:default;font-size:18px;display:grid;grid-template-columns:1fr auto;gap:6px 20px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;grid-column:1/-1}
+.acts .btn{height:38px;padding:0 16px;font-size:15px}
+.next{text-align:center;background:var(--panel);border-radius:12px;padding:14px;margin:0 auto 14px;max-width:900px}
+.next b{font-size:44px;color:var(--gold)}.next div{color:var(--muted)}
+.set{max-width:640px;margin:0 auto}.set label{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border-radius:10px;padding:16px 18px;margin-bottom:10px;font-size:18px}
+.set select,.set input[type=checkbox]{accent-color:var(--primary)}
+select,input,textarea{font-family:inherit;font-size:17px;background:var(--btn);color:#fff;border:2px solid var(--gold-border);border-radius:8px;padding:8px 10px}
+.set input[type=checkbox]{width:22px;height:22px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:9}
+.modal.show{display:flex}
+.box{background:var(--panel);border:2px solid var(--gold-border);border-radius:14px;padding:22px 26px;width:560px;max-width:96vw;max-height:94vh;overflow:auto}
+.box h2{font-size:26px;margin-bottom:12px}
+.box .f{margin-bottom:10px}.box .f span{display:block;color:var(--muted);font-size:14px;text-transform:uppercase;margin-bottom:3px}
+.box .f input,.box .f textarea{width:100%}.box .two{display:flex;gap:10px}.box .two .f{flex:1}
+.err{color:var(--red);min-height:22px;font-weight:700}
+.box .acts{margin-top:10px}.box .acts .btn{height:44px;font-size:17px;padding:0 20px}
 </style></head><body>
-<div class="titlebar"><span>CallRadar</span><span class="ctl">—✕</span></div>
-<div class="nav"><button class="btn">Today</button><button class="btn on">Future Calendar</button><button class="btn">Call History</button><button class="btn">Settings</button></div>
-<div class="top"><div><h1>December 2026</h1><p>Next 6 business days • 8 scheduled calls</p></div><button class="btn primary add">+ Add Call</button></div>
-<div class="cols" id="cols"></div>
+<div id="app">
+<div class="titlebar"><span>CallRadar</span><span class="ctl"><span id="min">—</span><span id="x">✕</span></span></div>
+<div class="nav" id="nav"></div>
+<div class="top"><div><h1 id="h1"></h1><p id="sub"></p></div><button class="btn primary add" id="addbtn">+ Add Call</button></div>
+<div id="view"></div>
 <div class="foot">Automatic alerts 5 minutes before each scheduled call</div>
+</div>
+<div class="modal" id="modal"><div class="box" id="box"></div></div>
 <script>
-const D=[["THU 10",[["9:00 AM","Sarah Johnson","Software Engineer","Developer opportunity","202-555-0142"],["12:00 PM","Michael Davis","IT Project Manager","Program Manager","202-555-0168"],["3:30 PM","Emily Wilson","Financial Analyst","Initial screening","202-555-0183"]]],
-["FRI 11",[["11:00 AM","James Miller","Cloud Architect","AWS opportunity","202-555-0114"]]],
-["MON 14",[["9:30 AM","Jessica Brown","Security Analyst","Security Engineer","202-555-0115"],["2:00 PM","David Taylor","Systems Engineer","Technical screening","202-555-0116"]]],
-["TUE 15",[["10:30 AM","Robert Anderson","Data Engineer","Data platform role","202-555-0117"]]],
-["WED 16",[]],["THU 17",[["3:00 PM","Amanda Thomas","Business Analyst","Follow-up discussion","202-555-0118"]]]];
-cols.innerHTML=D.map(([d,c])=>`<div class="col"><div class="hd">${d}<small>${c.length} ${c.length==1?'call':'calls'}</small></div>${c.length?c.map(x=>`<div class="card"><div class="t">${x[0]}</div><div class="n">${x[1]}</div><div class="j">${x[2]}</div><div class="o">${x[3]}</div><div class="p">${x[4]}</div></div>`).join(''):'<div class="empty">No calls scheduled</div>'}</div>`).join('');
+// ---- browser preview mock (only when not running inside the app) ----
+if(!window.api){const mem=[];let st={snoozeMinutes:5,launchAtLogin:false,soundEnabled:true};
+ window.api={getCalls:async()=>mem,days:async()=>{const o=[];let d=new Date();while(o.length<6){d=new Date(d.getTime()+864e5);if(d.getDay()%6)o.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}return o},
+ addCall:async c=>{if(!c.name)return{error:'Missing name'};const x={...c,id:Date.now()+mem.length,status:'scheduled'};mem.push(x);return{call:x}},
+ updateCall:async(id,p)=>{const c=mem.find(x=>x.id===id);if(p.action==='reschedule'){c.at=p.at;c.status='scheduled'}else if(p.action==='cancel')c.status='canceled';else if(p.action==='complete')c.status='completed';else if(p.action==='initiated')c.status='initiated';else if(p.action==='missed')c.status='missed';return{call:c}},
+ deleteCall:async id=>{const i=mem.findIndex(x=>x.id===id);if(i>=0)mem.splice(i,1)},getSettings:async()=>st,setSettings:async p=>(st={...st,...p}),phone:async()=>{},testCall:async()=>{mem.push({id:Date.now(),name:'Sarah Johnson',job:'Senior Software Engineer',topic:'Senior Developer opportunity',phone:'202-555-0142',at:Date.now()+303000,status:'scheduled'})},close:async()=>{}}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const tm=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const WD=['SUN','MON','TUE','WED','THU','FRI','SAT'],MO=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const parseKey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+let view='future',calls=[],days=[],settings={};
+const TABS=[['today','Today'],['future','Future Calendar'],['history','Call History'],['settings','Settings']];
+$('nav').innerHTML=TABS.map(([k,l])=>`<button class="btn" data-v="${k}">${l}</button>`).join('');
+$('nav').onclick=e=>{const v=e.target.dataset?.v;if(v){view=v;render()}};
+$('addbtn').onclick=()=>openAdd();$('x').onclick=()=>api.close();$('min').onclick=()=>api.close();
+const isDone=c=>['completed','initiated','missed','canceled'].includes(c.status);
+function badge(c,now){
+ if(c.status==='completed')return['Completed','green'];if(c.status==='initiated')return['Call initiated','green'];
+ if(c.status==='missed')return['Missed','red'];if(c.status==='canceled')return['Canceled',''];
+ const d=c.at-now;if(d<=0)return['Overdue','red'];if(d<=300000)return['Starting soon','gold'];
+ return[d<3600000?Math.ceil(d/60000)+' min':Math.floor(d/3600000)+'h '+Math.round(d%3600000/60000)+'m','']}
+const phoneLink=c=>`<span class="p" data-phone="${esc(c.phone)}">${esc(c.phone)}</span>`;
+const cardHtml=(c,extra='')=>`<div class="card" data-id="${c.id}"><div class="t"><span>${tm(c.at)}</span>${extra}</div><div class="n">${esc(c.name)}</div><div class="j">${esc(c.job)}</div><div class="o">${esc(c.topic)}</div>${phoneLink(c)}</div>`;
+async function load(){calls=await api.getCalls();days=await api.days();settings=await api.getSettings()}
+function render(){
+ document.querySelectorAll('#nav .btn').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ const now=Date.now(),v=$('view');
+ if(view==='future'){
+  const f=parseKey(days[0]),l=parseKey(days[5]);
+  $('h1').textContent=MO[f.getMonth()]+' '+f.getFullYear()+(f.getMonth()!==l.getMonth()?' – '+MO[l.getMonth()]+' '+l.getFullYear():'');
+  const by=Object.fromEntries(days.map(k=>[k,[]]));
+  calls.filter(c=>c.status==='scheduled'&&by[key(c.at)]).forEach(c=>by[key(c.at)].push(c));
+  const n=Object.values(by).flat().length;$('sub').textContent='Next 6 business days • '+n+' scheduled call'+(n===1?'':'s');
+  v.innerHTML='<div class="cols">'+days.map(k=>{const d=parseKey(k),cs=by[k].sort((a,b)=>a.at-b.at);
+   return`<div class="col"><div class="hd">${WD[d.getDay()]} ${d.getDate()}<small>${cs.length} ${cs.length===1?'call':'calls'}</small></div>${cs.length?cs.map(c=>cardHtml(c)).join(''):'<div class="empty">No calls scheduled</div>'}</div>`}).join('')+'</div>';
+ }else if(view==='today'){
+  const d=new Date();$('h1').textContent='Today';$('sub').textContent=WD[d.getDay()]+', '+MO[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
+  const cs=calls.filter(c=>key(c.at)===key(now)).sort((a,b)=>a.at-b.at);
+  const nx=calls.filter(c=>c.status==='scheduled'&&c.at>now).sort((a,b)=>a.at-b.at)[0];
+  v.innerHTML=(nx?`<div class="next"><div>NEXT CALL</div><b>${esc(nx.name)} • ${tm(nx.at)}</b><div>${badge(nx,now)[0]} from now</div></div>`:'<div class="next"><div>No more calls scheduled</div></div>')+
+   '<div class="list">'+(cs.length?cs.map(c=>{const[b,col]=badge(c,now);return`<div class="card" data-id="${c.id}"><div><div class="t" style="border:0"><span>${tm(c.at)}</span></div><div class="n">${esc(c.name)}</div><div class="j">${esc(c.job)}</div><div class="o">${esc(c.topic)}</div>${phoneLink(c)}</div><div><span class="badge ${col}">${b}</span></div></div>`}).join(''):'<div class="empty">No calls today</div>')+'</div>';
+ }else if(view==='history'){
+  $('h1').textContent='Call History';const cs=calls.filter(c=>isDone(c)||c.at<now).sort((a,b)=>b.at-a.at);
+  $('sub').textContent=cs.length+' call'+(cs.length===1?'':'s');
+  v.innerHTML='<div class="list">'+(cs.length?cs.map(c=>{const[b,col]=badge(c,now);const open=!isDone(c)||c.status==='initiated';
+   return`<div class="card" data-id="${c.id}"><div><div class="t" style="border:0"><span>${MO[new Date(c.at).getMonth()].slice(0,3)} ${new Date(c.at).getDate()} • ${tm(c.at)}</span></div><div class="n">${esc(c.name)}</div><div class="j">${esc(c.job)}</div><div class="o">${esc(c.topic)}</div>${phoneLink(c)}</div><div><span class="badge ${col}">${b}</span></div>${open?`<div class="acts"><button class="btn primary" data-act="complete" data-id="${c.id}">Mark completed</button><button class="btn" data-act="missed" data-id="${c.id}">Mark missed</button></div>`:''}</div>`}).join(''):'<div class="empty">No history yet</div>')+'</div>';
+ }else{
+  $('h1').textContent='Settings';$('sub').textContent='Saved on this laptop only';
+  v.innerHTML=`<div class="set"><label>Snooze length<select id="s_snooze">${[5,10,15,30].map(m=>`<option value="${m}" ${settings.snoozeMinutes==m?'selected':''}>${m} minutes</option>`).join('')}</select></label>
+  <label>Alert sound<input type="checkbox" id="s_sound" ${settings.soundEnabled?'checked':''}></label>
+  <label>Start CallRadar when I sign in to Windows<input type="checkbox" id="s_login" ${settings.launchAtLogin?'checked':''}></label>
+  <label>Try an alert (appears in 5 minutes)<button class="btn primary" id="s_test" style="height:40px;padding:0 18px;font-size:16px">Send test alert</button></label></div>`;
+  $('s_snooze').onchange=e=>api.setSettings({snoozeMinutes:+e.target.value});
+  $('s_sound').onchange=e=>api.setSettings({soundEnabled:e.target.checked});
+  $('s_login').onchange=e=>api.setSettings({launchAtLogin:e.target.checked});
+  $('s_test').onclick=async()=>{await api.testCall();await refresh();view='today';render()};
+ }
+}
+async function refresh(){await load();render()}
+$('view').onclick=async e=>{
+ const ph=e.target.closest('[data-phone]');if(ph){api.phone(ph.dataset.phone);return}
+ const a=e.target.closest('[data-act]');if(a){await api.updateCall(+a.dataset.id,{action:a.dataset.act});return refresh()}
+ const c=e.target.closest('.card');if(c)openDetail(+c.dataset.id)};
+// ---- modals ----
+const modal=$('modal'),box=$('box');const closeM=()=>modal.classList.remove('show');
+modal.onclick=e=>{if(e.target===modal)closeM()};
+const inp=(id,l,v='',t='text')=>`<div class="f"><span>${l}</span><input id="${id}" type="${t}" value="${esc(v)}"></div>`;
+function dtParts(ms){const d=new Date(ms);return[d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),pad(d.getHours())+':'+pad(d.getMinutes())]}
+function openAdd(){
+ const nx=new Date(Date.now()+3600000);nx.setMinutes(0);const[dd,tt]=dtParts(nx);
+ box.innerHTML=`<h2>Add Call</h2>${inp('a_name','Candidate name')}${inp('a_job','Job title')}${inp('a_topic','Discussion topic')}${inp('a_phone','Phone number')}
+ <div class="two">${inp('a_date','Date',dd,'date')}${inp('a_time','Time',tt,'time')}</div><div class="f"><span>Notes (optional)</span><textarea id="a_notes" rows="2"></textarea></div>
+ <div class="err" id="a_err"></div><div class="acts"><button class="btn primary" id="a_save">Save</button><button class="btn" id="a_cancel">Cancel</button></div>`;
+ modal.classList.add('show');$('a_name').focus();$('a_cancel').onclick=closeM;
+ $('a_save').onclick=async()=>{
+  const at=new Date($('a_date').value+'T'+$('a_time').value).getTime();
+  const r=await api.addCall({name:$('a_name').value,job:$('a_job').value,topic:$('a_topic').value,phone:$('a_phone').value,notes:$('a_notes').value,at});
+  if(r.error){$('a_err').textContent=r.error;return}closeM();await refresh()};
+}
+function openDetail(id){
+ const c=calls.find(x=>x.id===id);if(!c)return;const[dd,tt]=dtParts(c.at);const done=isDone(c);
+ box.innerHTML=`<h2>${esc(c.name)}</h2><div class="j" style="font-size:20px;font-weight:700">${esc(c.job)}</div><div class="o" style="font-size:18px">${esc(c.topic)}</div><div style="font-size:20px;margin:6px 0">${phoneLink(c)}</div>${c.notes?`<div class="o" style="margin-bottom:8px">${esc(c.notes)}</div>`:''}
+ <div class="two"><div class="f"><span>Date</span><input id="d_date" type="date" value="${dd}"></div><div class="f"><span>Time</span><input id="d_time" type="time" value="${tt}"></div></div>
+ <div class="err" id="d_err"></div><div class="acts"><button class="btn primary" id="d_resch">Reschedule</button>${done?'':'<button class="btn" id="d_init">Call Initiated</button><button class="btn" id="d_done">Mark completed</button><button class="btn" id="d_cancel">Cancel call</button>'}<button class="btn" id="d_del">Delete</button><button class="btn" id="d_close">Close</button></div>`;
+ modal.classList.add('show');
+ const go=async p=>{await api.updateCall(id,p);closeM();await refresh()};
+ $('d_resch').onclick=()=>{const at=new Date($('d_date').value+'T'+$('d_time').value).getTime();if(!(at>Date.now())){$('d_err').textContent='Pick a future date and time';return}go({action:'reschedule',at})};
+ if(!done){$('d_init').onclick=()=>go({action:'initiated'});$('d_done').onclick=()=>go({action:'complete'});$('d_cancel').onclick=()=>go({action:'cancel'})}
+ $('d_del').onclick=async()=>{if($('d_del').dataset.sure){await api.deleteCall(id);closeM();await refresh()}else{$('d_del').dataset.sure=1;$('d_del').textContent='Click again to delete'}};
+ $('d_close').onclick=closeM;
+ box.querySelector('[data-phone]').onclick=e=>api.phone(e.target.dataset.phone);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+refresh();setInterval(()=>{if(!modal.classList.contains('show'))refresh()},15000);
 </script></body></html>

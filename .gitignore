@@ -22,3 +22,8 @@ node_modules/
 dist/
 .wrangler/
 .DS_Store
+
+# generated build output
+packages/**/*.cjs
+apps/windows-agent/core/
+apps/windows-agent/dist/
