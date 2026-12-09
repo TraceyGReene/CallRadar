@@ -96,6 +96,8 @@ ipcMain.handle('phone', (_e, n) => shell.openExternal('tel:' + String(n).replace
 ipcMain.handle('test-call', () => { calls.push({ id: Date.now(), name: 'Sarah Johnson', job: 'Senior Software Engineer', topic: 'Senior Developer opportunity', phone: '202-555-0142', at: Date.now() + 5 * 60000 + 3000, status: 'scheduled', test: true }); persist(); tick(); return true; });
 ipcMain.handle('open', (_e, w) => { if (w === 'calendar') showCalendar(); });
 ipcMain.handle('close-window', (e) => BrowserWindow.fromWebContents(e.sender)?.hide());
+ipcMain.handle('quit', () => { app.quit(); });
+ipcMain.handle('minimize', (e) => BrowserWindow.fromWebContents(e.sender)?.minimize());
 ipcMain.handle('action', (_e, name, arg) => {
   const now = Date.now(), a = activeCall(now); if (!a) return;
   const i = calls.indexOf(a.c);

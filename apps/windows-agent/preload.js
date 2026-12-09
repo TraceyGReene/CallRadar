@@ -14,5 +14,7 @@ contextBridge.exposeInMainWorld('api', {
   pickSound: () => ipcRenderer.invoke('sound-pick'),
   testCall: () => ipcRenderer.invoke('test-call'),
   open: (win) => ipcRenderer.invoke('open', win),
+  quit: () => ipcRenderer.invoke('quit'),
+  minimize: () => ipcRenderer.invoke('minimize'),
   close: () => ipcRenderer.invoke('close-window'),
 });
