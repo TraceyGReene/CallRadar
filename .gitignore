@@ -27,3 +27,5 @@ dist/
 packages/**/*.cjs
 apps/windows-agent/core/
 apps/windows-agent/dist/
+apps/cloud/node_modules/
+apps/cloud/.wrangler/
