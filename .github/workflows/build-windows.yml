@@ -1,0 +1,26 @@
+name: Build Windows app
+on:
+  push:
+    paths: ['apps/windows-agent/**','packages/core/**','.github/workflows/build-windows.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Copy core logic into app
+        shell: bash
+        run: mkdir -p apps/windows-agent/core && cp packages/core/lifecycle.mjs apps/windows-agent/core/
+      - name: Test
+        run: node --test tests/lifecycle.test.mjs
+      - name: Install and build
+        working-directory: apps/windows-agent
+        run: |
+          npm install
+          npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CallRadar-Windows-Installer
+          path: apps/windows-agent/dist/*.exe

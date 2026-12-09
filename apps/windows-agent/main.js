@@ -31,7 +31,7 @@ function tick() {
   alertWin.webContents.send('alert', { call: a.c, view: a.v, now });
 }
 app.whenReady().then(async () => {
-  L = await import(path.join(__dirname, '..', '..', 'packages', 'core', 'lifecycle.mjs').replace(/\\/g, '/').replace(/^([A-Za-z]):/, 'file:///$1:'));
+  L = await import(require('fs').existsSync(path.join(__dirname,'core','lifecycle.mjs')) ? path.join(__dirname,'core','lifecycle.mjs') : path.join(__dirname,'..','..','packages','core','lifecycle.mjs').replace(/\\/g, '/').replace(/^([A-Za-z]):/, 'file:///$1:'));
   store = makeStore(app.getPath('userData'));
   calls = store.load();
   app.setLoginItemSettings({ openAtLogin: false }); // autostart only after explicit opt-in (settings screen later)
