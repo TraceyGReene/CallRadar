@@ -23,12 +23,14 @@
       "main.js",
       "preload.js",
       "store.js",
+      "icon.png",
       "renderer/**",
       "core/**"
     ],
     "extraResources": [],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "icon.ico"
     },
     "nsis": {
       "oneClick": true,

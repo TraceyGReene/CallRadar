@@ -12,7 +12,7 @@ jobs:
         with: { node-version: 22 }
       - name: Copy core logic into app
         shell: bash
-        run: mkdir -p apps/windows-agent/core && cp packages/core/lifecycle.mjs apps/windows-agent/core/
+        run: mkdir -p apps/windows-agent/core && npx --yes esbuild packages/core/lifecycle.mjs --format=cjs --outfile=apps/windows-agent/core/lifecycle.cjs
       - name: Test
         run: node --test tests/lifecycle.test.mjs
       - name: Install and build

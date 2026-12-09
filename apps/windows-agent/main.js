@@ -1,5 +1,9 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell } = require('electron');
 const path = require('path');
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, dialog } = require('electron');
+const fs = require('fs');
+const log = (m) => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'log.txt'), new Date().toISOString() + ' ' + m + '\n'); } catch {} };
+process.on('uncaughtException', (e) => { log('ERR ' + (e.stack || e)); dialog.showErrorBox('CallRadar error', String(e.stack || e)); });
+process.on('unhandledRejection', (e) => { log('REJ ' + (e && e.stack || e)); dialog.showErrorBox('CallRadar error', String(e && e.stack || e)); });
 const makeStore = require('./store');
 let L, store, calls = [], tray, alertWin, calWin;
 
@@ -7,6 +11,7 @@ function win(file, w, h, extra = {}) {
   const x = new BrowserWindow({ width: w, height: h, useContentSize: true, frame: false, resizable: false,
     backgroundColor: '#101217', show: false, webPreferences: { preload: path.join(__dirname, 'preload.js') }, ...extra });
   x.loadFile(path.join(__dirname, 'renderer', file));
+  x.webContents.on('did-fail-load', (_e, c, d) => log('LOADFAIL ' + file + ' ' + c + ' ' + d));
   return x;
 }
 function showAlert() {
@@ -31,17 +36,18 @@ function tick() {
   alertWin.webContents.send('alert', { call: a.c, view: a.v, now });
 }
 app.whenReady().then(async () => {
-  L = await import(require('fs').existsSync(path.join(__dirname,'core','lifecycle.mjs')) ? path.join(__dirname,'core','lifecycle.mjs') : path.join(__dirname,'..','..','packages','core','lifecycle.mjs').replace(/\\/g, '/').replace(/^([A-Za-z]):/, 'file:///$1:'));
+  L = require(fs.existsSync(path.join(__dirname, 'core', 'lifecycle.cjs')) ? './core/lifecycle.cjs' : '../../packages/core/lifecycle.cjs');
   store = makeStore(app.getPath('userData'));
   calls = store.load();
   app.setLoginItemSettings({ openAtLogin: false }); // autostart only after explicit opt-in (settings screen later)
-  tray = new Tray(nativeImage.createEmpty());
+  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }));
   tray.setToolTip('CallRadar');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open calendar', click: showCalendar },
     { label: 'Add test call (due in 6 min)', click: () => { calls.push({ id: Date.now(), name: 'Sarah Johnson', job: 'Senior Software Engineer', topic: 'Senior Developer opportunity', phone: '202-555-0142', at: Date.now() + 6 * 60000, status: 'scheduled' }); persist(); } },
     { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]));
   tray.on('click', showCalendar);
+  log('started');
   showCalendar();
   setInterval(tick, 1000); tick();
 });
