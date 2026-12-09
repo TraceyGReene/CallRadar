@@ -51,13 +51,14 @@ select,input,textarea{font-family:inherit;font-size:17px;background:var(--btn);c
 <div class="foot">Automatic alerts 5 minutes before each scheduled call</div>
 </div>
 <div class="modal" id="modal"><div class="box" id="box"></div></div>
+<script src="radar.js"></script>
 <script>
 // ---- browser preview mock (only when not running inside the app) ----
 if(!window.api){const mem=[];let st={snoozeMinutes:5,launchAtLogin:false,soundEnabled:true};
  window.api={getCalls:async()=>mem,days:async()=>{const o=[];let d=new Date();while(o.length<6){d=new Date(d.getTime()+864e5);if(d.getDay()%6)o.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}return o},
  addCall:async c=>{if(!c.name)return{error:'Missing name'};const x={...c,id:Date.now()+mem.length,status:'scheduled'};mem.push(x);return{call:x}},
  updateCall:async(id,p)=>{const c=mem.find(x=>x.id===id);if(p.action==='reschedule'){c.at=p.at;c.status='scheduled'}else if(p.action==='cancel')c.status='canceled';else if(p.action==='complete')c.status='completed';else if(p.action==='initiated')c.status='initiated';else if(p.action==='missed')c.status='missed';return{call:c}},
- deleteCall:async id=>{const i=mem.findIndex(x=>x.id===id);if(i>=0)mem.splice(i,1)},getSettings:async()=>st,getSound:async()=>({enabled:true,exists:false,path:'(preview only)',url:''}),pickSound:async()=>({enabled:true,exists:false,path:'(preview only)',url:''}),setSettings:async p=>(st={...st,...p}),phone:async()=>{},testCall:async()=>{mem.push({id:Date.now(),name:'Sarah Johnson',job:'Senior Software Engineer',topic:'Senior Developer opportunity',phone:'202-555-0142',at:Date.now()+303000,status:'scheduled'})},close:async()=>{},quit:async()=>{},minimize:async()=>{}}}
+ deleteCall:async id=>{const i=mem.findIndex(x=>x.id===id);if(i>=0)mem.splice(i,1)},getSettings:async()=>st,getSound:async()=>({enabled:true,exists:false,path:'(preview only)',url:'',radar:{exists:false,path:'(preview only)',url:''}}),pickSound:async()=>({enabled:true,exists:false,path:'(preview only)',url:''}),setSettings:async p=>(st={...st,...p}),phone:async()=>{},testCall:async(s)=>{mem.push({id:Date.now(),name:'Sarah Johnson',job:'Senior Software Engineer',topic:'Senior Developer opportunity',phone:'202-555-0142',at:Date.now()+(s||303)*1000,status:'scheduled'})},close:async()=>{},quit:async()=>{},minimize:async()=>{}}}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -65,7 +66,9 @@ const key=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+
 const tm=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const WD=['SUN','MON','TUE','WED','THU','FRI','SAT'],MO=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const parseKey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
-let view='future',calls=[],days=[],settings={};
+let view='future',calls=[],days=[],settings={},radarH=null,nxAt=0;
+const cdText=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+pad(m):pad(m))+':'+pad(s%60)};
+setInterval(()=>{const e=document.getElementById('cd');if(e&&nxAt)e.textContent=cdText(nxAt-Date.now())},1000);
 const TABS=[['today','Today'],['future','Future Calendar'],['history','Call History'],['settings','Settings']];
 $('nav').innerHTML=TABS.map(([k,l])=>`<button class="btn" data-v="${k}">${l}</button>`).join('');
 $('nav').onclick=e=>{const v=e.target.dataset?.v;if(v){view=v;render()}};
@@ -80,6 +83,7 @@ const phoneLink=c=>`<span class="p" data-phone="${esc(c.phone)}">${esc(c.phone)}
 const cardHtml=(c,extra='')=>`<div class="card" data-id="${c.id}"><div class="t"><span>${tm(c.at)}</span>${extra}</div><div class="n">${esc(c.name)}</div><div class="j">${esc(c.job)}</div><div class="o">${esc(c.topic)}</div>${phoneLink(c)}</div>`;
 async function load(){calls=await api.getCalls();days=await api.days();settings=await api.getSettings()}
 function render(){
+ if(radarH){radarH.stop();radarH=null}
  document.querySelectorAll('#nav .btn').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
  const now=Date.now(),v=$('view');
  if(view==='future'){
@@ -93,9 +97,12 @@ function render(){
  }else if(view==='today'){
   const d=new Date();$('h1').textContent='Today';$('sub').textContent=WD[d.getDay()]+', '+MO[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
   const cs=calls.filter(c=>key(c.at)===key(now)).sort((a,b)=>a.at-b.at);
-  const nx=calls.filter(c=>c.status==='scheduled'&&c.at>now).sort((a,b)=>a.at-b.at)[0];
-  v.innerHTML=(nx?`<div class="next"><div>NEXT CALL</div><b>${esc(nx.name)} • ${tm(nx.at)}</b><div>${badge(nx,now)[0]} from now</div></div>`:'<div class="next"><div>No more calls scheduled</div></div>')+
-   '<div class="list">'+(cs.length?cs.map(c=>{const[b,col]=badge(c,now);return`<div class="card" data-id="${c.id}"><div><div class="t" style="border:0"><span>${tm(c.at)}</span></div><div class="n">${esc(c.name)}</div><div class="j">${esc(c.job)}</div><div class="o">${esc(c.topic)}</div>${phoneLink(c)}</div><div><span class="badge ${col}">${b}</span></div></div>`}).join(''):'<div class="empty">No calls today</div>')+'</div>';
+  const nx=calls.filter(c=>c.status==='scheduled'&&c.at>now).sort((a,b)=>a.at-b.at)[0];nxAt=nx?nx.at:0;
+  const card=nx?`<div class="next" style="text-align:left;max-width:none;margin:0 0 14px"><div>NEXT CALL</div><b id="cd" style="font-size:56px">${cdText(nx.at-now)}</b><div style="margin-top:6px;font-size:22px;font-weight:700;color:#fff">${tm(nx.at)} — <span class="n">${esc(nx.name)}</span></div><div class="j" style="font-size:19px;font-weight:700">${esc(nx.job)}</div><div class="o" style="font-size:18px">${esc(nx.topic)}</div><div style="font-size:18px">${phoneLink(nx)}</div></div>`:'<div class="next"><div>No more calls scheduled</div></div>';
+  const rows=cs.length?cs.map(c=>{const[b,col]=badge(c,now);return`<div class="card" data-id="${c.id}"><div><div class="t" style="border:0"><span>${tm(c.at)}</span></div><div class="n">${esc(c.name)}</div><div class="j">${esc(c.job)}</div><div class="o">${esc(c.topic)}</div>${phoneLink(c)}</div><div><span class="badge ${col}">${b}</span></div></div>`}).join(''):'<div class="empty">No calls today</div>';
+  v.innerHTML=`<div style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;max-width:1250px;margin:0 auto"><div>${card}<div class="list" style="max-width:none">${rows}</div></div><div style="text-align:center"><canvas id="rc" width="340" height="340" style="width:340px;height:340px"></canvas><div style="color:var(--green);font-weight:800;letter-spacing:1px;margin-top:12px">LIVE RADAR</div><div style="color:var(--muted);font-size:15px;margin-top:4px">Continuous silent sweep</div></div></div>`;
+  const up=calls.filter(c=>c.status==='scheduled'&&c.at>now);const cn=Radar.contactsFrom(up);
+  radarH=Radar.start($('rc'),{speed:()=>0.9,contacts:()=>cn});
  }else if(view==='history'){
   $('h1').textContent='Call History';const cs=calls.filter(c=>isDone(c)||c.at<now).sort((a,b)=>b.at-a.at);
   $('sub').textContent=cs.length+' call'+(cs.length===1?'':'s');
@@ -106,8 +113,10 @@ function render(){
   v.innerHTML=`<div class="set"><label>Snooze length<select id="s_snooze">${[5,10,15,30].map(m=>`<option value="${m}" ${settings.snoozeMinutes==m?'selected':''}>${m} minutes</option>`).join('')}</select></label>
   <label>Alert sound<input type="checkbox" id="s_sound" ${settings.soundEnabled?'checked':''}></label>
   <label style="display:block"><div style="display:flex;justify-content:space-between;align-items:center">Alert song (first 10 seconds)<span><button class="btn" id="s_pick" style="height:38px;padding:0 14px;font-size:15px">Choose song</button> <button class="btn primary" id="s_play" style="height:38px;padding:0 14px;font-size:15px">Test sound</button></span></div><div id="s_path" style="color:var(--muted);font-size:14px;margin-top:6px;word-break:break-all"></div></label>
+  <label style="display:block"><div style="display:flex;justify-content:space-between;align-items:center">Radar sound (starts 45 seconds before a call)<span><button class="btn" id="r_pick" style="height:38px;padding:0 14px;font-size:15px">Choose sound</button> <button class="btn primary" id="r_play" style="height:38px;padding:0 14px;font-size:15px">Test sound</button></span></div><div id="r_path" style="color:var(--muted);font-size:14px;margin-top:6px;word-break:break-all"></div></label>
   <label>Start CallRadar when I sign in to Windows<input type="checkbox" id="s_login" ${settings.launchAtLogin?'checked':''}></label>
-  <label>Try an alert (appears in a few seconds)<button class="btn primary" id="s_test" style="height:40px;padding:0 18px;font-size:16px">Send test alert</button></label></div>`;
+  <label>Try the 5-minute alert<button class="btn primary" id="s_test" style="height:40px;padding:0 18px;font-size:16px">Send test alert</button></label>
+  <label>Try the 45-second radar alert<button class="btn primary" id="s_test45" style="height:40px;padding:0 18px;font-size:16px">Send 45-second test</button></label></div>`;
   $('s_snooze').onchange=e=>api.setSettings({snoozeMinutes:+e.target.value});
   $('s_sound').onchange=e=>api.setSettings({soundEnabled:e.target.checked});
   $('s_login').onchange=e=>api.setSettings({launchAtLogin:e.target.checked});
@@ -117,6 +126,13 @@ function render(){
   $('s_pick').onclick=async()=>showSnd(await api.pickSound());
   $('s_play').onclick=async()=>{if(pv){stopPv();return}const s=await api.getSound();showSnd(s);if(!s.exists)return;
     pv=new Audio(s.url);const me=pv;me.addEventListener('timeupdate',()=>{if(me.currentTime>=10)stopPv()});me.addEventListener('ended',stopPv);me.play().then(()=>{$('s_play').textContent='Stop'}).catch(stopPv)};
+  let rv=null;const stopRv=()=>{if(rv){rv.stop();rv=null;$('r_play').textContent='Test sound'}};
+  const showR=s=>{const r=s.radar||{};$('r_path').textContent=r.exists?r.path:'Sound file not found: '+(r.path||'none chosen')};
+  api.getSound().then(showR);
+  $('r_pick').onclick=async()=>showR(await api.pickSound('radar'));
+  $('r_play').onclick=async()=>{if(rv){stopRv();return}const s=await api.getSound();showR(s);if(!s.radar||!s.radar.exists)return;
+    rv=Radar.playSonar(s.radar.url,{onEnd:stopRv,onError:stopRv});$('r_play').textContent='Stop'};
+  $('s_test45').onclick=async()=>{await api.testCall(48);await refresh();view='today';render()};
   $('s_test').onclick=async()=>{await api.testCall();await refresh();view='today';render()};
  }
 }

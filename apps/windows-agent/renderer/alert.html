@@ -35,14 +35,20 @@ body.overdue .label,body.overdue .timer{color:var(--red)}
  <div class="row"><button class="btn" id="snooze">Snooze</button><button class="btn" id="resch">Reschedule</button></div><div id="rp" style="display:none;margin-top:10px" class="row"><input id="when" type="datetime-local" style="flex:2;height:46px;border-radius:10px;border:2px solid var(--gold-border);background:var(--btn);color:#fff;font-size:17px;padding:0 10px"><button class="btn" id="save">Save</button><button class="btn" id="cancel">Cancel</button></div>
  <div class="foot"><span id="snd">Alert sound enabled</span><span>Stay on top</span></div>
 </div>
+<script src="radar.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let audio=null,playedKey=null;
-function stopSound(){if(audio){try{audio.pause()}catch(e){}audio=null}}
+let audio=null,playedKey=null,radarH=null;
+function stopRadar(){if(radarH){radarH.stop();radarH=null}}
+function stopSound(){if(audio){try{audio.pause()}catch(e){}audio=null}stopRadar()}
 function sound(d){
   const st=d.sound||{};
   $('snd').textContent=!st.enabled?'Alert sound off':(st.exists?'Alert sound enabled':'Sound file not found');
-  if(d.view.stage!=='initial'){stopSound();return}
+  // radar sound: from 45 seconds before the call, repeating until acknowledged / acted on
+  const wantRadar=['imminent','due','overdue'].includes(d.view.stage)&&!d.call.imminentAcked&&st.enabled&&st.radar&&st.radar.exists;
+  if(wantRadar){if(!radarH){stopSongOnly();radarH=Radar.playSonar(st.radar.url,{loop:true,onError:()=>{radarH=null}})}}
+  else stopRadar();
+  if(d.view.stage!=='initial'){stopSongOnly();return}
   const key=d.call.id+':'+d.call.at;if(playedKey===key)return;playedKey=key;
   if(!st.enabled||!st.exists)return;
   audio=new Audio(st.url);const me=audio;
@@ -50,6 +56,7 @@ function sound(d){
   me.addEventListener('error',()=>{$('snd').textContent='Sound file not found'});
   me.play().catch(()=>{});
 }
+function stopSongOnly(){if(audio){try{audio.pause()}catch(e){}audio=null}}
 function render(d){
   sound(d);
   const v=d.view,c=d.call;
@@ -61,6 +68,7 @@ function render(d){
 }
 if(window.api){
   api.onAlert(render);
+  api.onNone(stopSound);
   $('primary').onclick=()=>{stopSound();api.action('primary')};
   $('snooze').onclick=()=>{stopSound();api.action('snooze')};
   $('phone').onclick=()=>api.action('call');

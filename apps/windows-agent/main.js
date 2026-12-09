@@ -9,8 +9,10 @@ const makeStore = require('./store');
 const dismissed = new Map(); // callId:at -> stage the user closed; window stays closed until the next stage
 let L, B, store, settingsStore, settings = {}, calls = [], tray, alertWin, calWin;
 const DEFAULTS = { snoozeMinutes: 5, launchAtLogin: false, soundEnabled: true,
-  soundPath: 'C:\\Users\\TraceyGreene\\Desktop\\AI Agents\\The Private Frequency App\\Instrumentals\\They Reminisce over You (T.R.O.Y.).mp4' };
-const soundInfo = () => ({ enabled: !!settings.soundEnabled, path: settings.soundPath, exists: !!settings.soundPath && fs.existsSync(settings.soundPath), url: settings.soundPath ? pathToFileURL(settings.soundPath).href : '' });
+  soundPath: 'C:\\Users\\TraceyGreene\\Desktop\\AI Agents\\The Private Frequency App\\Instrumentals\\They Reminisce over You (T.R.O.Y.).mp4',
+  radarPath: 'C:\\Users\\TraceyGreene\\Desktop\\AI Agents\\The Private Frequency App\\Instrumentals\\sonar-radar sound effect.mp4' };
+const fileInfo = (p) => ({ path: p, exists: !!p && fs.existsSync(p), url: p ? pathToFileURL(p).href : '' });
+const soundInfo = () => ({ enabled: !!settings.soundEnabled, ...fileInfo(settings.soundPath), radar: fileInfo(settings.radarPath) });
 
 function win(file, w, h, extra = {}) {
   const x = new BrowserWindow({ width: w, height: h, useContentSize: true, frame: false, resizable: false,
@@ -24,19 +26,25 @@ function showAlert() {
   alertWin.setAlwaysOnTop(true, 'screen-saver');
   if (!alertWin.isVisible()) alertWin.showInactive(); // do not steal typing focus
 }
+let splashWin;
+function showSplash() {
+  splashWin = win('splash.html', 900, 760, { show: true });
+  splashWin.once('ready-to-show', () => splashWin.show());
+  splashWin.on('closed', () => { splashWin = null; showCalendar(); });
+}
 function showCalendar() {
   if (!calWin || calWin.isDestroyed()) { const wa = screen.getPrimaryDisplay().workAreaSize; calWin = win('calendar.html', Math.min(1440, wa.width), Math.min(850, wa.height), { resizable: true }); }
   calWin.show();
 }
 const persist = () => store.save(calls);
 const activeCall = (now) => {
-  const order = { overdue: 0, due: 1, initial: 2 };
+  const order = { overdue: 0, due: 1, imminent: 2, initial: 3 };
   return calls.map(c => ({ c, v: L.view(c, now) })).filter(x => x.v.stage !== 'none')
     .sort((a, b) => order[a.v.stage] - order[b.v.stage] || a.c.at - b.c.at)[0];
 };
 function tick() {
   const now = Date.now(), a = activeCall(now);
-  if (!a || dismissed.get(a.c.id + ':' + a.c.at) === a.v.stage) { if (alertWin && !alertWin.isDestroyed() && alertWin.isVisible()) alertWin.hide(); return; }
+  if (!a || dismissed.get(a.c.id + ':' + a.c.at) === a.v.stage) { if (alertWin && !alertWin.isDestroyed()) { alertWin.webContents.send('alert-none'); if (alertWin.isVisible()) alertWin.hide(); } return; }
   showAlert();
   alertWin.webContents.send('alert', { call: a.c, view: a.v, now, sound: soundInfo() });
 }
@@ -56,7 +64,7 @@ app.whenReady().then(async () => {
     { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]));
   tray.on('click', showCalendar);
   log('started');
-  showCalendar();
+  showSplash();
   setInterval(tick, 1000); tick();
 });
 ipcMain.handle('calls', () => calls);
@@ -83,10 +91,10 @@ ipcMain.handle('update-call', (_e, id, patch) => {
 ipcMain.handle('delete-call', (_e, id) => { calls = calls.filter(c => c.id !== id); persist(); tick(); return true; });
 ipcMain.handle('settings-get', () => settings);
 ipcMain.handle('sound-get', () => soundInfo());
-ipcMain.handle('sound-pick', async () => {
-  const r = await dialog.showOpenDialog(calWin, { title: 'Choose your alert song', properties: ['openFile'],
+ipcMain.handle('sound-pick', async (_e, kind) => {
+  const r = await dialog.showOpenDialog(calWin, { title: kind === 'radar' ? 'Choose the radar sound' : 'Choose your alert song', properties: ['openFile'],
     filters: [{ name: 'Audio', extensions: ['mp3', 'mp4', 'm4a', 'wav', 'aac', 'ogg', 'flac'] }] });
-  if (!r.canceled && r.filePaths[0]) { settings.soundPath = r.filePaths[0]; settingsStore.save(settings); }
+  if (!r.canceled && r.filePaths[0]) { settings[kind === 'radar' ? 'radarPath' : 'soundPath'] = r.filePaths[0]; settingsStore.save(settings); }
   return soundInfo();
 });
 ipcMain.handle('settings-set', (_e, patch) => {
@@ -94,7 +102,7 @@ ipcMain.handle('settings-set', (_e, patch) => {
   app.setLoginItemSettings({ openAtLogin: !!settings.launchAtLogin }); return settings;
 });
 ipcMain.handle('phone', (_e, n) => shell.openExternal('tel:' + String(n).replace(/[^\d+]/g, '')));
-ipcMain.handle('test-call', () => { calls.push({ id: Date.now(), name: 'Sarah Johnson', job: 'Senior Software Engineer', topic: 'Senior Developer opportunity', phone: '202-555-0142', at: Date.now() + 5 * 60000 + 3000, status: 'scheduled', test: true }); persist(); tick(); return true; });
+ipcMain.handle('test-call', (_e, secs) => { calls.push({ id: Date.now(), name: 'Sarah Johnson', job: 'Senior Software Engineer', topic: 'Senior Developer opportunity', phone: '202-555-0142', at: Date.now() + (secs || 303) * 1000, status: 'scheduled', test: true }); persist(); tick(); return true; });
 ipcMain.handle('open', (_e, w) => { if (w === 'calendar') showCalendar(); });
 ipcMain.handle('close-window', (e) => {
   const w = BrowserWindow.fromWebContents(e.sender);
@@ -102,11 +110,12 @@ ipcMain.handle('close-window', (e) => {
   w?.hide();
 });
 ipcMain.handle('quit', () => { app.quit(); });
+ipcMain.handle('splash-done', () => { if (splashWin && !splashWin.isDestroyed()) splashWin.close(); });
 ipcMain.handle('minimize', (e) => BrowserWindow.fromWebContents(e.sender)?.minimize());
 ipcMain.handle('action', (_e, name, arg) => {
   const now = Date.now(), a = activeCall(now); if (!a) return;
   const i = calls.indexOf(a.c);
-  if (name === 'primary') calls[i] = a.v.stage === 'initial' ? L.acknowledge(a.c) : L.callInitiated(a.c, now);
+  if (name === 'primary') calls[i] = a.v.stage === 'initial' ? L.acknowledge(a.c) : a.v.stage === 'imminent' ? L.acknowledgeImminent(a.c) : L.callInitiated(a.c, now);
   if (name === 'snooze') calls[i] = L.snooze(a.c, now, arg || settings.snoozeMinutes || 5);
   if (name === 'reschedule') calls[i] = L.reschedule(a.c, arg);
   if (name === 'complete') calls[i] = L.complete(a.c, now);

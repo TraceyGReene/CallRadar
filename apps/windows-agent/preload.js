@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   onAlert: (cb) => ipcRenderer.on('alert', (_e, data) => cb(data)),
+  onNone: (cb) => ipcRenderer.on('alert-none', () => cb()),
   action: (name, arg) => ipcRenderer.invoke('action', name, arg),
   getCalls: () => ipcRenderer.invoke('calls'),
   days: () => ipcRenderer.invoke('days'),
@@ -11,9 +12,10 @@ contextBridge.exposeInMainWorld('api', {
   setSettings: (p) => ipcRenderer.invoke('settings-set', p),
   phone: (n) => ipcRenderer.invoke('phone', n),
   getSound: () => ipcRenderer.invoke('sound-get'),
-  pickSound: () => ipcRenderer.invoke('sound-pick'),
-  testCall: () => ipcRenderer.invoke('test-call'),
+  pickSound: (kind) => ipcRenderer.invoke('sound-pick', kind),
+  testCall: (secs) => ipcRenderer.invoke('test-call', secs),
   open: (win) => ipcRenderer.invoke('open', win),
+  splashDone: () => ipcRenderer.invoke('splash-done'),
   quit: () => ipcRenderer.invoke('quit'),
   minimize: () => ipcRenderer.invoke('minimize'),
   close: () => ipcRenderer.invoke('close-window'),
