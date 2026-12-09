@@ -1,0 +1,24 @@
+# Never commit secrets, personal audio, or candidate data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.mp3
+*.wav
+*.m4a
+*.aac
+*.flac
+*.ogg
+*.caf
+*.aiff
+audio-local/
+data-local/
+*.sqlite
+*.db
+*.csv
+*.xlsx
+node_modules/
+dist/
+.wrangler/
+.DS_Store
