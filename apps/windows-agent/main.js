@@ -6,6 +6,7 @@ const log = (m) => { try { fs.appendFileSync(path.join(app.getPath('userData'), 
 process.on('uncaughtException', (e) => { log('ERR ' + (e.stack || e)); dialog.showErrorBox('CallRadar error', String(e.stack || e)); });
 process.on('unhandledRejection', (e) => { log('REJ ' + (e && e.stack || e)); dialog.showErrorBox('CallRadar error', String(e && e.stack || e)); });
 const makeStore = require('./store');
+const dismissed = new Map(); // callId:at -> stage the user closed; window stays closed until the next stage
 let L, B, store, settingsStore, settings = {}, calls = [], tray, alertWin, calWin;
 const DEFAULTS = { snoozeMinutes: 5, launchAtLogin: false, soundEnabled: true,
   soundPath: 'C:\\Users\\TraceyGreene\\Desktop\\AI Agents\\The Private Frequency App\\Instrumentals\\They Reminisce over You (T.R.O.Y.).mp4' };
@@ -35,7 +36,7 @@ const activeCall = (now) => {
 };
 function tick() {
   const now = Date.now(), a = activeCall(now);
-  if (!a) { if (alertWin && !alertWin.isDestroyed() && alertWin.isVisible()) alertWin.hide(); return; }
+  if (!a || dismissed.get(a.c.id + ':' + a.c.at) === a.v.stage) { if (alertWin && !alertWin.isDestroyed() && alertWin.isVisible()) alertWin.hide(); return; }
   showAlert();
   alertWin.webContents.send('alert', { call: a.c, view: a.v, now, sound: soundInfo() });
 }
@@ -95,7 +96,11 @@ ipcMain.handle('settings-set', (_e, patch) => {
 ipcMain.handle('phone', (_e, n) => shell.openExternal('tel:' + String(n).replace(/[^\d+]/g, '')));
 ipcMain.handle('test-call', () => { calls.push({ id: Date.now(), name: 'Sarah Johnson', job: 'Senior Software Engineer', topic: 'Senior Developer opportunity', phone: '202-555-0142', at: Date.now() + 5 * 60000 + 3000, status: 'scheduled', test: true }); persist(); tick(); return true; });
 ipcMain.handle('open', (_e, w) => { if (w === 'calendar') showCalendar(); });
-ipcMain.handle('close-window', (e) => BrowserWindow.fromWebContents(e.sender)?.hide());
+ipcMain.handle('close-window', (e) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w === alertWin) { const a = activeCall(Date.now()); if (a) dismissed.set(a.c.id + ':' + a.c.at, a.v.stage); }
+  w?.hide();
+});
 ipcMain.handle('quit', () => { app.quit(); });
 ipcMain.handle('minimize', (e) => BrowserWindow.fromWebContents(e.sender)?.minimize());
 ipcMain.handle('action', (_e, name, arg) => {
