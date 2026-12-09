@@ -57,7 +57,7 @@ if(!window.api){const mem=[];let st={snoozeMinutes:5,launchAtLogin:false,soundEn
  window.api={getCalls:async()=>mem,days:async()=>{const o=[];let d=new Date();while(o.length<6){d=new Date(d.getTime()+864e5);if(d.getDay()%6)o.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}return o},
  addCall:async c=>{if(!c.name)return{error:'Missing name'};const x={...c,id:Date.now()+mem.length,status:'scheduled'};mem.push(x);return{call:x}},
  updateCall:async(id,p)=>{const c=mem.find(x=>x.id===id);if(p.action==='reschedule'){c.at=p.at;c.status='scheduled'}else if(p.action==='cancel')c.status='canceled';else if(p.action==='complete')c.status='completed';else if(p.action==='initiated')c.status='initiated';else if(p.action==='missed')c.status='missed';return{call:c}},
- deleteCall:async id=>{const i=mem.findIndex(x=>x.id===id);if(i>=0)mem.splice(i,1)},getSettings:async()=>st,setSettings:async p=>(st={...st,...p}),phone:async()=>{},testCall:async()=>{mem.push({id:Date.now(),name:'Sarah Johnson',job:'Senior Software Engineer',topic:'Senior Developer opportunity',phone:'202-555-0142',at:Date.now()+303000,status:'scheduled'})},close:async()=>{}}}
+ deleteCall:async id=>{const i=mem.findIndex(x=>x.id===id);if(i>=0)mem.splice(i,1)},getSettings:async()=>st,getSound:async()=>({enabled:true,exists:false,path:'(preview only)',url:''}),pickSound:async()=>({enabled:true,exists:false,path:'(preview only)',url:''}),setSettings:async p=>(st={...st,...p}),phone:async()=>{},testCall:async()=>{mem.push({id:Date.now(),name:'Sarah Johnson',job:'Senior Software Engineer',topic:'Senior Developer opportunity',phone:'202-555-0142',at:Date.now()+303000,status:'scheduled'})},close:async()=>{}}}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -105,11 +105,18 @@ function render(){
   $('h1').textContent='Settings';$('sub').textContent='Saved on this laptop only';
   v.innerHTML=`<div class="set"><label>Snooze length<select id="s_snooze">${[5,10,15,30].map(m=>`<option value="${m}" ${settings.snoozeMinutes==m?'selected':''}>${m} minutes</option>`).join('')}</select></label>
   <label>Alert sound<input type="checkbox" id="s_sound" ${settings.soundEnabled?'checked':''}></label>
+  <label style="display:block"><div style="display:flex;justify-content:space-between;align-items:center">Alert song (first 10 seconds)<span><button class="btn" id="s_pick" style="height:38px;padding:0 14px;font-size:15px">Choose song</button> <button class="btn primary" id="s_play" style="height:38px;padding:0 14px;font-size:15px">Test sound</button></span></div><div id="s_path" style="color:var(--muted);font-size:14px;margin-top:6px;word-break:break-all"></div></label>
   <label>Start CallRadar when I sign in to Windows<input type="checkbox" id="s_login" ${settings.launchAtLogin?'checked':''}></label>
-  <label>Try an alert (appears in 5 minutes)<button class="btn primary" id="s_test" style="height:40px;padding:0 18px;font-size:16px">Send test alert</button></label></div>`;
+  <label>Try an alert (appears in a few seconds)<button class="btn primary" id="s_test" style="height:40px;padding:0 18px;font-size:16px">Send test alert</button></label></div>`;
   $('s_snooze').onchange=e=>api.setSettings({snoozeMinutes:+e.target.value});
   $('s_sound').onchange=e=>api.setSettings({soundEnabled:e.target.checked});
   $('s_login').onchange=e=>api.setSettings({launchAtLogin:e.target.checked});
+  let pv=null;const stopPv=()=>{if(pv){pv.pause();pv=null;$('s_play').textContent='Test sound'}};
+  const showSnd=s=>{$('s_path').textContent=s.exists?s.path:'Song file not found: '+(s.path||'none chosen')};
+  api.getSound().then(showSnd);
+  $('s_pick').onclick=async()=>showSnd(await api.pickSound());
+  $('s_play').onclick=async()=>{if(pv){stopPv();return}const s=await api.getSound();showSnd(s);if(!s.exists)return;
+    pv=new Audio(s.url);const me=pv;me.addEventListener('timeupdate',()=>{if(me.currentTime>=10)stopPv()});me.addEventListener('ended',stopPv);me.play().then(()=>{$('s_play').textContent='Stop'}).catch(stopPv)};
   $('s_test').onclick=async()=>{await api.testCall();await refresh();view='today';render()};
  }
 }

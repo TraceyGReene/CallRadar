@@ -1,16 +1,19 @@
 const path = require('path');
 const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, shell, dialog, screen } = require('electron');
+const { pathToFileURL } = require('url');
 const fs = require('fs');
 const log = (m) => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'log.txt'), new Date().toISOString() + ' ' + m + '\n'); } catch {} };
 process.on('uncaughtException', (e) => { log('ERR ' + (e.stack || e)); dialog.showErrorBox('CallRadar error', String(e.stack || e)); });
 process.on('unhandledRejection', (e) => { log('REJ ' + (e && e.stack || e)); dialog.showErrorBox('CallRadar error', String(e && e.stack || e)); });
 const makeStore = require('./store');
 let L, B, store, settingsStore, settings = {}, calls = [], tray, alertWin, calWin;
-const DEFAULTS = { snoozeMinutes: 5, launchAtLogin: false, soundEnabled: true };
+const DEFAULTS = { snoozeMinutes: 5, launchAtLogin: false, soundEnabled: true,
+  soundPath: 'C:\\Users\\TraceyGreene\\Desktop\\AI Agents\\The Private Frequency App\\Instrumentals\\They Reminisce over You (T.R.O.Y.).mp4' };
+const soundInfo = () => ({ enabled: !!settings.soundEnabled, path: settings.soundPath, exists: !!settings.soundPath && fs.existsSync(settings.soundPath), url: settings.soundPath ? pathToFileURL(settings.soundPath).href : '' });
 
 function win(file, w, h, extra = {}) {
   const x = new BrowserWindow({ width: w, height: h, useContentSize: true, frame: false, resizable: false,
-    backgroundColor: '#101217', show: false, webPreferences: { preload: path.join(__dirname, 'preload.js') }, ...extra });
+    backgroundColor: '#101217', show: false, webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required' }, ...extra });
   x.loadFile(path.join(__dirname, 'renderer', file));
   x.webContents.on('did-fail-load', (_e, c, d) => log('LOADFAIL ' + file + ' ' + c + ' ' + d));
   return x;
@@ -34,7 +37,7 @@ function tick() {
   const now = Date.now(), a = activeCall(now);
   if (!a) { if (alertWin && !alertWin.isDestroyed() && alertWin.isVisible()) alertWin.hide(); return; }
   showAlert();
-  alertWin.webContents.send('alert', { call: a.c, view: a.v, now });
+  alertWin.webContents.send('alert', { call: a.c, view: a.v, now, sound: soundInfo() });
 }
 app.whenReady().then(async () => {
   L = require(fs.existsSync(path.join(__dirname, 'core', 'lifecycle.cjs')) ? './core/lifecycle.cjs' : '../../packages/core/lifecycle.cjs');
@@ -78,6 +81,13 @@ ipcMain.handle('update-call', (_e, id, patch) => {
 });
 ipcMain.handle('delete-call', (_e, id) => { calls = calls.filter(c => c.id !== id); persist(); tick(); return true; });
 ipcMain.handle('settings-get', () => settings);
+ipcMain.handle('sound-get', () => soundInfo());
+ipcMain.handle('sound-pick', async () => {
+  const r = await dialog.showOpenDialog(calWin, { title: 'Choose your alert song', properties: ['openFile'],
+    filters: [{ name: 'Audio', extensions: ['mp3', 'mp4', 'm4a', 'wav', 'aac', 'ogg', 'flac'] }] });
+  if (!r.canceled && r.filePaths[0]) { settings.soundPath = r.filePaths[0]; settingsStore.save(settings); }
+  return soundInfo();
+});
 ipcMain.handle('settings-set', (_e, patch) => {
   settings = { ...settings, ...patch }; settingsStore.save(settings);
   app.setLoginItemSettings({ openAtLogin: !!settings.launchAtLogin }); return settings;

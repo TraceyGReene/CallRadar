@@ -33,11 +33,25 @@ body.overdue .label,body.overdue .timer{color:var(--red)}
  </div>
  <button class="btn primary" id="primary">ACKNOWLEDGE REMINDER</button>
  <div class="row"><button class="btn" id="snooze">Snooze</button><button class="btn" id="resch">Reschedule</button></div><div id="rp" style="display:none;margin-top:10px" class="row"><input id="when" type="datetime-local" style="flex:2;height:46px;border-radius:10px;border:2px solid var(--gold-border);background:var(--btn);color:#fff;font-size:17px;padding:0 10px"><button class="btn" id="save">Save</button><button class="btn" id="cancel">Cancel</button></div>
- <div class="foot"><span>Alert sound enabled</span><span>Stay on top</span></div>
+ <div class="foot"><span id="snd">Alert sound enabled</span><span>Stay on top</span></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
+let audio=null,playedKey=null;
+function stopSound(){if(audio){try{audio.pause()}catch(e){}audio=null}}
+function sound(d){
+  const st=d.sound||{};
+  $('snd').textContent=!st.enabled?'Alert sound off':(st.exists?'Alert sound enabled':'Sound file not found');
+  if(d.view.stage!=='initial'){stopSound();return}
+  const key=d.call.id+':'+d.call.at;if(playedKey===key)return;playedKey=key;
+  if(!st.enabled||!st.exists)return;
+  audio=new Audio(st.url);const me=audio;
+  me.addEventListener('timeupdate',()=>{if(me.currentTime>=10){me.pause();if(audio===me)audio=null}});
+  me.addEventListener('error',()=>{$('snd').textContent='Sound file not found'});
+  me.play().catch(()=>{});
+}
 function render(d){
+  sound(d);
   const v=d.view,c=d.call;
   document.body.classList.toggle('overdue',v.stage!=='initial');
   $('label').textContent=v.label;$('timer').textContent=v.timer;$('sub').textContent=v.sub;$('primary').textContent=v.primary;
@@ -47,13 +61,13 @@ function render(d){
 }
 if(window.api){
   api.onAlert(render);
-  $('primary').onclick=()=>api.action('primary');
-  $('snooze').onclick=()=>api.action('snooze',5);
+  $('primary').onclick=()=>{stopSound();api.action('primary')};
+  $('snooze').onclick=()=>{stopSound();api.action('snooze')};
   $('phone').onclick=()=>api.action('call');
-  $('x').onclick=()=>api.close();
+  $('x').onclick=()=>{stopSound();api.close()};
   $('resch').onclick=()=>{$('rp').style.display='flex'};
   $('cancel').onclick=()=>{$('rp').style.display='none'};
-  $('save').onclick=()=>{const t=new Date($('when').value).getTime();if(t>Date.now()){api.action('reschedule',t);$('rp').style.display='none'}};
+  $('save').onclick=()=>{const t=new Date($('when').value).getTime();if(t>Date.now()){stopSound();api.action('reschedule',t);$('rp').style.display='none'}};
 }else{ // browser preview only
   const m=location.search.includes('overdue');const now=Date.now(),at=m?now-222000:now+299000;
   render({call:{at,name:'Sarah Johnson',job:'Senior Software Engineer',topic:'Senior Developer opportunity',phone:'202-555-0142'},

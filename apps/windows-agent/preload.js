@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('api', {
   getSettings: () => ipcRenderer.invoke('settings-get'),
   setSettings: (p) => ipcRenderer.invoke('settings-set', p),
   phone: (n) => ipcRenderer.invoke('phone', n),
+  getSound: () => ipcRenderer.invoke('sound-get'),
+  pickSound: () => ipcRenderer.invoke('sound-pick'),
   testCall: () => ipcRenderer.invoke('test-call'),
   open: (win) => ipcRenderer.invoke('open', win),
   close: () => ipcRenderer.invoke('close-window'),
