@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><title>CallRadar</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body{width:760px;height:835px;overflow:hidden}
+.main{padding:0 36px;text-align:center}
+.label{margin-top:12px;font-size:23px;font-weight:800;letter-spacing:.5px;color:var(--gold)}
+.timer{font-size:84px;font-weight:800;line-height:1.05;color:var(--gold)}
+.sub{color:var(--muted);font-weight:700;font-size:15px;letter-spacing:1px;margin-top:2px}
+.sched{margin-top:10px;font-size:18px}
+.bar{height:7px;border-radius:4px;background:var(--divider);margin:18px 0 18px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);width:83%}
+.panel{background:var(--panel);border-radius:14px;padding:16px 18px 20px;text-align:left}
+.panel .k{color:var(--muted);font-size:15px;margin-top:6px;text-transform:uppercase}
+.panel .v{font-size:29px;font-weight:800;line-height:1.2}
+.name,.phone{color:var(--gold)} .job{color:var(--green)} .topic{color:var(--silver)}
+.primary{width:100%;height:50px;font-size:22px;margin-top:18px}
+.row{display:flex;gap:12px;margin-top:10px}.row .btn{flex:1;height:46px;font-size:18px}
+.foot{display:flex;justify-content:space-between;color:var(--muted);font-size:17px;margin-top:20px}
+body.overdue .label,body.overdue .timer{color:var(--red)}
+</style></head><body>
+<div class="titlebar"><span>CallRadar</span><span class="ctl">—✕</span></div>
+<div class="main">
+ <div class="label" id="label">UPCOMING CANDIDATE CALL</div>
+ <div class="timer" id="timer">04:59</div>
+ <div class="sub" id="sub">TIME REMAINING</div>
+ <div class="sched">Scheduled for 11:30 AM</div>
+ <div class="bar"><i></i></div>
+ <div class="panel">
+  <div class="k">Candidate</div><div class="v name">Sarah Johnson</div>
+  <div class="k">Job title</div><div class="v job">Senior Software Engineer</div>
+  <div class="k">Discussion topic</div><div class="v topic">Senior Developer opportunity</div>
+  <div class="k">Phone number • click to call</div><div class="v phone">202-555-0142</div>
+ </div>
+ <button class="btn primary" id="primary">ACKNOWLEDGE REMINDER</button>
+ <div class="row"><button class="btn">Snooze</button><button class="btn">Reschedule</button></div>
+ <div class="foot"><span>Alert sound enabled</span><span>Stay on top</span></div>
+</div>
+<script>
+if(location.search.includes('overdue')){document.body.classList.add('overdue');
+label.textContent='CALL OVERDUE';timer.textContent='+03:42';sub.textContent='TIME ELAPSED';primary.textContent='CALL INITIATED';}
+</script></body></html>

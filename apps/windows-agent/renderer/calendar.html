@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><title>CallRadar</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body{width:1440px;height:850px;overflow:hidden}
+.nav{display:flex;gap:10px;padding:18px 24px 0}.nav .btn{height:46px;padding:0 24px;font-size:17px}
+.nav .btn.on{background:var(--primary)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;padding:20px 24px 0}
+h1{font-size:34px}.top p{color:var(--muted);font-size:20px;margin-top:4px}
+.add{height:50px;padding:0 32px;font-size:20px}
+.cols{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:20px 20px 0}
+.col{background:#181B22;border-radius:10px;height:574px;overflow:auto}
+.hd{background:var(--btn);padding:12px;text-align:center;color:var(--gold);font-weight:800;font-size:25px}
+.hd small{display:block;color:var(--muted);font-weight:400;font-size:16px;margin-top:4px}
+.card{background:var(--card);border:1.5px solid #786332;border-radius:8px;margin:7px 6px 0;padding:8px 10px;font-size:17px;line-height:1.3}
+.t{color:#fff;font-weight:700;font-size:18px;border-bottom:1px solid var(--divider);padding-bottom:4px;margin-bottom:4px}
+.n{color:var(--gold);font-weight:700}.j{color:var(--green);font-weight:700}.o{color:var(--silver)}.p{color:var(--gold)}
+.empty{color:var(--muted);text-align:center;margin-top:30px}
+.foot{color:var(--muted);font-size:17px;padding:16px 24px}
+</style></head><body>
+<div class="titlebar"><span>CallRadar</span><span class="ctl">—✕</span></div>
+<div class="nav"><button class="btn">Today</button><button class="btn on">Future Calendar</button><button class="btn">Call History</button><button class="btn">Settings</button></div>
+<div class="top"><div><h1>December 2026</h1><p>Next 6 business days • 8 scheduled calls</p></div><button class="btn primary add">+ Add Call</button></div>
+<div class="cols" id="cols"></div>
+<div class="foot">Automatic alerts 5 minutes before each scheduled call</div>
+<script>
+const D=[["THU 10",[["9:00 AM","Sarah Johnson","Software Engineer","Developer opportunity","202-555-0142"],["12:00 PM","Michael Davis","IT Project Manager","Program Manager","202-555-0168"],["3:30 PM","Emily Wilson","Financial Analyst","Initial screening","202-555-0183"]]],
+["FRI 11",[["11:00 AM","James Miller","Cloud Architect","AWS opportunity","202-555-0114"]]],
+["MON 14",[["9:30 AM","Jessica Brown","Security Analyst","Security Engineer","202-555-0115"],["2:00 PM","David Taylor","Systems Engineer","Technical screening","202-555-0116"]]],
+["TUE 15",[["10:30 AM","Robert Anderson","Data Engineer","Data platform role","202-555-0117"]]],
+["WED 16",[]],["THU 17",[["3:00 PM","Amanda Thomas","Business Analyst","Follow-up discussion","202-555-0118"]]]];
+cols.innerHTML=D.map(([d,c])=>`<div class="col"><div class="hd">${d}<small>${c.length} ${c.length==1?'call':'calls'}</small></div>${c.length?c.map(x=>`<div class="card"><div class="t">${x[0]}</div><div class="n">${x[1]}</div><div class="j">${x[2]}</div><div class="o">${x[3]}</div><div class="p">${x[4]}</div></div>`).join(''):'<div class="empty">No calls scheduled</div>'}</div>`).join('');
+</script></body></html>
