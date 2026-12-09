@@ -18,24 +18,45 @@ body{width:760px;height:835px;overflow:hidden}
 .foot{display:flex;justify-content:space-between;color:var(--muted);font-size:17px;margin-top:20px}
 body.overdue .label,body.overdue .timer{color:var(--red)}
 </style></head><body>
-<div class="titlebar"><span>CallRadar</span><span class="ctl">—✕</span></div>
+<div class="titlebar" style="-webkit-app-region:drag"><span>CallRadar</span><span class="ctl" style="-webkit-app-region:no-drag;cursor:pointer" id="x">—✕</span></div>
 <div class="main">
  <div class="label" id="label">UPCOMING CANDIDATE CALL</div>
  <div class="timer" id="timer">04:59</div>
  <div class="sub" id="sub">TIME REMAINING</div>
- <div class="sched">Scheduled for 11:30 AM</div>
- <div class="bar"><i></i></div>
+ <div class="sched" id="sched">Scheduled for 11:30 AM</div>
+ <div class="bar"><i id="fill"></i></div>
  <div class="panel">
-  <div class="k">Candidate</div><div class="v name">Sarah Johnson</div>
-  <div class="k">Job title</div><div class="v job">Senior Software Engineer</div>
-  <div class="k">Discussion topic</div><div class="v topic">Senior Developer opportunity</div>
-  <div class="k">Phone number • click to call</div><div class="v phone">202-555-0142</div>
+  <div class="k">Candidate</div><div class="v name" id="name">Sarah Johnson</div>
+  <div class="k">Job title</div><div class="v job" id="job">Senior Software Engineer</div>
+  <div class="k">Discussion topic</div><div class="v topic" id="topic">Senior Developer opportunity</div>
+  <div class="k">Phone number • click to call</div><div class="v phone" id="phone" style="cursor:pointer">202-555-0142</div>
  </div>
  <button class="btn primary" id="primary">ACKNOWLEDGE REMINDER</button>
- <div class="row"><button class="btn">Snooze</button><button class="btn">Reschedule</button></div>
+ <div class="row"><button class="btn" id="snooze">Snooze</button><button class="btn" id="resch">Reschedule</button></div><div id="rp" style="display:none;margin-top:10px" class="row"><input id="when" type="datetime-local" style="flex:2;height:46px;border-radius:10px;border:2px solid var(--gold-border);background:var(--btn);color:#fff;font-size:17px;padding:0 10px"><button class="btn" id="save">Save</button><button class="btn" id="cancel">Cancel</button></div>
  <div class="foot"><span>Alert sound enabled</span><span>Stay on top</span></div>
 </div>
 <script>
-if(location.search.includes('overdue')){document.body.classList.add('overdue');
-label.textContent='CALL OVERDUE';timer.textContent='+03:42';sub.textContent='TIME ELAPSED';primary.textContent='CALL INITIATED';}
+const $=id=>document.getElementById(id);
+function render(d){
+  const v=d.view,c=d.call;
+  document.body.classList.toggle('overdue',v.stage!=='initial');
+  $('label').textContent=v.label;$('timer').textContent=v.timer;$('sub').textContent=v.sub;$('primary').textContent=v.primary;
+  $('fill').style.width=(v.stage==='initial'?v.progress*100:100)+'%';
+  $('sched').textContent='Scheduled for '+new Date(c.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  $('name').textContent=c.name;$('job').textContent=c.job;$('topic').textContent=c.topic;$('phone').textContent=c.phone;
+}
+if(window.api){
+  api.onAlert(render);
+  $('primary').onclick=()=>api.action('primary');
+  $('snooze').onclick=()=>api.action('snooze',5);
+  $('phone').onclick=()=>api.action('call');
+  $('x').onclick=()=>api.close();
+  $('resch').onclick=()=>{$('rp').style.display='flex'};
+  $('cancel').onclick=()=>{$('rp').style.display='none'};
+  $('save').onclick=()=>{const t=new Date($('when').value).getTime();if(t>Date.now()){api.action('reschedule',t);$('rp').style.display='none'}};
+}else{ // browser preview only
+  const m=location.search.includes('overdue');const now=Date.now(),at=m?now-222000:now+299000;
+  render({call:{at,name:'Sarah Johnson',job:'Senior Software Engineer',topic:'Senior Developer opportunity',phone:'202-555-0142'},
+   view:m?{stage:'overdue',label:'CALL OVERDUE',timer:'+03:42',sub:'TIME ELAPSED',primary:'CALL INITIATED',progress:0}:{stage:'initial',label:'UPCOMING CANDIDATE CALL',timer:'04:59',sub:'TIME REMAINING',primary:'ACKNOWLEDGE REMINDER',progress:.83}});
+}
 </script></body></html>
