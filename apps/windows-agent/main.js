@@ -100,7 +100,7 @@ app.whenReady().then(async () => {
   setInterval(syncNow, 15000); syncNow();
 });
 ipcMain.handle('calls', () => calls);
-ipcMain.handle('days', () => B.nextBusinessDays(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone, 6));
+ipcMain.handle('days', () => B.upcomingBusinessDays(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone, 7));
 ipcMain.handle('add-call', (_e, c) => {
   const need = ['name', 'job', 'topic', 'phone'];
   for (const k of need) if (!String(c[k] || '').trim()) return { error: 'Missing ' + k };

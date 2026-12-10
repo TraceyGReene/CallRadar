@@ -1,4 +1,4 @@
-// Next N business days (Mon-Fri), starting tomorrow, never including today.
+// Business days (Mon-Fri). nextBusinessDays starts tomorrow; upcomingBusinessDays starts today (if today is a business day).
 // Works on local calendar dates in a given IANA time zone.
 
 export function localDateParts(date, timeZone) {
@@ -30,6 +30,19 @@ export function nextBusinessDays(now, timeZone, count = 6, excluded = []) {
     const wd = weekday(cur);
     if (wd === 0 || wd === 6 || skip.has(key(cur))) continue;
     out.push(key(cur));
+  }
+  return out;
+}
+
+// N business days starting today (if today is Mon-Fri), otherwise starting on the next business day.
+export function upcomingBusinessDays(now, timeZone, count = 7, excluded = []) {
+  const skip = new Set(excluded);
+  let cur = localDateParts(now, timeZone);
+  const out = [];
+  while (out.length < count) {
+    const wd = weekday(cur);
+    if (!(wd === 0 || wd === 6 || skip.has(key(cur)))) out.push(key(cur));
+    cur = addDays(cur, 1);
   }
   return out;
 }

@@ -14,7 +14,7 @@ h1{font-size:32px}.top p{color:var(--muted);font-size:19px;margin-top:4px}
 .add{height:48px;padding:0 30px;font-size:19px}
 #view{flex:1;min-height:0;padding:16px 20px 0;overflow:auto}
 .foot{flex:none;color:var(--muted);font-size:16px;padding:10px 24px}
-.cols{display:grid;grid-template-columns:repeat(6,minmax(190px,1fr));gap:8px;height:100%}
+.cols{display:grid;grid-template-columns:repeat(7,minmax(165px,1fr));gap:8px;height:100%}
 .col{background:#181B22;border-radius:10px;overflow:auto;min-height:0}
 .hd{background:var(--btn);padding:10px;text-align:center;color:var(--gold);font-weight:800;font-size:24px;position:sticky;top:0}
 .hd small{display:block;color:var(--muted);font-weight:400;font-size:15px;margin-top:3px}
@@ -55,7 +55,7 @@ select,input,textarea{font-family:inherit;font-size:17px;background:var(--btn);c
 <script>
 // ---- browser preview mock (only when not running inside the app) ----
 if(!window.api){const mem=[];let st={snoozeMinutes:5,launchAtLogin:false,soundEnabled:true};
- window.api={getCalls:async()=>mem,days:async()=>{const o=[];let d=new Date();while(o.length<6){d=new Date(d.getTime()+864e5);if(d.getDay()%6)o.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}return o},
+ window.api={getCalls:async()=>mem,days:async()=>{const o=[];let d=new Date();while(o.length<7){if(d.getDay()%6)o.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));d=new Date(d.getTime()+864e5)}return o},
  addCall:async c=>{if(!c.name)return{error:'Missing name'};const x={...c,id:Date.now()+mem.length,status:'scheduled'};mem.push(x);return{call:x}},
  updateCall:async(id,p)=>{const c=mem.find(x=>String(x.id)===String(id));if(p.action==='reschedule'){c.at=p.at;c.status='scheduled'}else if(p.action==='cancel')c.status='canceled';else if(p.action==='complete')c.status='completed';else if(p.action==='initiated')c.status='initiated';else if(p.action==='missed')c.status='missed';return{call:c}},
  deleteCall:async id=>{const i=mem.findIndex(x=>String(x.id)===String(id));if(i>=0)mem.splice(i,1)},getSettings:async()=>st,getSound:async()=>({enabled:true,exists:false,path:'(preview only)',url:'',radar:{exists:false,path:'(preview only)',url:''}}),pickSound:async()=>({enabled:true,exists:false,path:'(preview only)',url:''}),setSettings:async p=>(st={...st,...p}),phone:async()=>{},testCall:async(s)=>{mem.push({id:Date.now(),name:'Sarah Johnson',job:'Senior Software Engineer',topic:'Senior Developer opportunity',phone:'202-555-0142',at:Date.now()+(s||303)*1000,status:'scheduled'})},close:async()=>{},quit:async()=>{},minimize:async()=>{}}}
@@ -87,13 +87,13 @@ function render(){
  document.querySelectorAll('#nav .btn').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
  const now=Date.now(),v=$('view');
  if(view==='future'){
-  const f=parseKey(days[0]),l=parseKey(days[5]);
+  const f=parseKey(days[0]),l=parseKey(days[days.length-1]);
   $('h1').textContent=MO[f.getMonth()]+' '+f.getFullYear()+(f.getMonth()!==l.getMonth()?' – '+MO[l.getMonth()]+' '+l.getFullYear():'');
   const by=Object.fromEntries(days.map(k=>[k,[]]));
   calls.filter(c=>c.status==='scheduled'&&by[key(c.at)]).forEach(c=>by[key(c.at)].push(c));
-  const n=Object.values(by).flat().length;$('sub').textContent='Next 6 business days • '+n+' scheduled call'+(n===1?'':'s');
+  const n=Object.values(by).flat().length;$('sub').textContent='Today + next 6 business days • '+n+' scheduled call'+(n===1?'':'s');
   v.innerHTML='<div class="cols">'+days.map(k=>{const d=parseKey(k),cs=by[k].sort((a,b)=>a.at-b.at);
-   return`<div class="col"><div class="hd">${WD[d.getDay()]} ${d.getDate()}<small>${cs.length} ${cs.length===1?'call':'calls'}</small></div>${cs.length?cs.map(c=>cardHtml(c)).join(''):'<div class="empty">No calls scheduled</div>'}</div>`}).join('')+'</div>';
+   return`<div class="col"><div class="hd">${k===key(Date.now())?'Today':WD[d.getDay()]} ${d.getDate()}<small>${cs.length} ${cs.length===1?'call':'calls'}</small></div>${cs.length?cs.map(c=>cardHtml(c)).join(''):'<div class="empty">No calls scheduled</div>'}</div>`}).join('')+'</div>';
  }else if(view==='today'){
   const d=new Date();$('h1').textContent='Today';$('sub').textContent=WD[d.getDay()]+', '+MO[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
   const cs=calls.filter(c=>key(c.at)===key(now)).sort((a,b)=>a.at-b.at);
