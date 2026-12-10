@@ -23,6 +23,7 @@
       "main.js",
       "preload.js",
       "store.js",
+      "cloud-sync.js",
       "icon.png",
       "renderer/**",
       "core/**"

@@ -57,8 +57,8 @@ select,input,textarea{font-family:inherit;font-size:17px;background:var(--btn);c
 if(!window.api){const mem=[];let st={snoozeMinutes:5,launchAtLogin:false,soundEnabled:true};
  window.api={getCalls:async()=>mem,days:async()=>{const o=[];let d=new Date();while(o.length<6){d=new Date(d.getTime()+864e5);if(d.getDay()%6)o.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}return o},
  addCall:async c=>{if(!c.name)return{error:'Missing name'};const x={...c,id:Date.now()+mem.length,status:'scheduled'};mem.push(x);return{call:x}},
- updateCall:async(id,p)=>{const c=mem.find(x=>x.id===id);if(p.action==='reschedule'){c.at=p.at;c.status='scheduled'}else if(p.action==='cancel')c.status='canceled';else if(p.action==='complete')c.status='completed';else if(p.action==='initiated')c.status='initiated';else if(p.action==='missed')c.status='missed';return{call:c}},
- deleteCall:async id=>{const i=mem.findIndex(x=>x.id===id);if(i>=0)mem.splice(i,1)},getSettings:async()=>st,getSound:async()=>({enabled:true,exists:false,path:'(preview only)',url:'',radar:{exists:false,path:'(preview only)',url:''}}),pickSound:async()=>({enabled:true,exists:false,path:'(preview only)',url:''}),setSettings:async p=>(st={...st,...p}),phone:async()=>{},testCall:async(s)=>{mem.push({id:Date.now(),name:'Sarah Johnson',job:'Senior Software Engineer',topic:'Senior Developer opportunity',phone:'202-555-0142',at:Date.now()+(s||303)*1000,status:'scheduled'})},close:async()=>{},quit:async()=>{},minimize:async()=>{}}}
+ updateCall:async(id,p)=>{const c=mem.find(x=>String(x.id)===String(id));if(p.action==='reschedule'){c.at=p.at;c.status='scheduled'}else if(p.action==='cancel')c.status='canceled';else if(p.action==='complete')c.status='completed';else if(p.action==='initiated')c.status='initiated';else if(p.action==='missed')c.status='missed';return{call:c}},
+ deleteCall:async id=>{const i=mem.findIndex(x=>String(x.id)===String(id));if(i>=0)mem.splice(i,1)},getSettings:async()=>st,getSound:async()=>({enabled:true,exists:false,path:'(preview only)',url:'',radar:{exists:false,path:'(preview only)',url:''}}),pickSound:async()=>({enabled:true,exists:false,path:'(preview only)',url:''}),setSettings:async p=>(st={...st,...p}),phone:async()=>{},testCall:async(s)=>{mem.push({id:Date.now(),name:'Sarah Johnson',job:'Senior Software Engineer',topic:'Senior Developer opportunity',phone:'202-555-0142',at:Date.now()+(s||303)*1000,status:'scheduled'})},close:async()=>{},quit:async()=>{},minimize:async()=>{}}}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -109,14 +109,16 @@ function render(){
   v.innerHTML='<div class="list">'+(cs.length?cs.map(c=>{const[b,col]=badge(c,now);const open=!isDone(c)||c.status==='initiated';
    return`<div class="card" data-id="${c.id}"><div><div class="t" style="border:0"><span>${MO[new Date(c.at).getMonth()].slice(0,3)} ${new Date(c.at).getDate()} • ${tm(c.at)}</span></div><div class="n">${esc(c.name)}</div><div class="j">${esc(c.job)}</div><div class="o">${esc(c.topic)}</div>${phoneLink(c)}</div><div><span class="badge ${col}">${b}</span></div>${open?`<div class="acts"><button class="btn primary" data-act="complete" data-id="${c.id}">Mark completed</button><button class="btn" data-act="missed" data-id="${c.id}">Mark missed</button></div>`:''}</div>`}).join(''):'<div class="empty">No history yet</div>')+'</div>';
  }else{
-  $('h1').textContent='Settings';$('sub').textContent='Saved on this laptop only';
-  v.innerHTML=`<div class="set"><label>Snooze length<select id="s_snooze">${[5,10,15,30].map(m=>`<option value="${m}" ${settings.snoozeMinutes==m?'selected':''}>${m} minutes</option>`).join('')}</select></label>
+  $('h1').textContent='Settings';$('sub').textContent='Calls sync with your iPhone';
+  v.innerHTML=`<div class="set"><label style="display:block"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px">iPhone sync<span id="c_ctl"></span></div><div id="c_msg" style="color:var(--muted);font-size:14px;margin-top:6px"></div></label>
+  <label>Snooze length<select id="s_snooze">${[5,10,15,30].map(m=>`<option value="${m}" ${settings.snoozeMinutes==m?'selected':''}>${m} minutes</option>`).join('')}</select></label>
   <label>Alert sound<input type="checkbox" id="s_sound" ${settings.soundEnabled?'checked':''}></label>
   <label style="display:block"><div style="display:flex;justify-content:space-between;align-items:center">Alert song (first 10 seconds)<span><button class="btn" id="s_pick" style="height:38px;padding:0 14px;font-size:15px">Choose song</button> <button class="btn primary" id="s_play" style="height:38px;padding:0 14px;font-size:15px">Test sound</button></span></div><div id="s_path" style="color:var(--muted);font-size:14px;margin-top:6px;word-break:break-all"></div></label>
   <label style="display:block"><div style="display:flex;justify-content:space-between;align-items:center">Radar sound (starts 45 seconds before a call)<span><button class="btn" id="r_pick" style="height:38px;padding:0 14px;font-size:15px">Choose sound</button> <button class="btn primary" id="r_play" style="height:38px;padding:0 14px;font-size:15px">Test sound</button></span></div><div id="r_path" style="color:var(--muted);font-size:14px;margin-top:6px;word-break:break-all"></div></label>
   <label>Start CallRadar when I sign in to Windows<input type="checkbox" id="s_login" ${settings.launchAtLogin?'checked':''}></label>
   <label>Try the 5-minute alert<button class="btn primary" id="s_test" style="height:40px;padding:0 18px;font-size:16px">Send test alert</button></label>
   <label>Try the 45-second radar alert<button class="btn primary" id="s_test45" style="height:40px;padding:0 18px;font-size:16px">Send 45-second test</button></label></div>`;
+  cloudUi();
   $('s_snooze').onchange=e=>api.setSettings({snoozeMinutes:+e.target.value});
   $('s_sound').onchange=e=>api.setSettings({soundEnabled:e.target.checked});
   $('s_login').onchange=e=>api.setSettings({launchAtLogin:e.target.checked});
@@ -137,10 +139,26 @@ function render(){
  }
 }
 async function refresh(){await load();render()}
+const ago=t=>{if(!t)return'not yet';const s=Math.round((Date.now()-t)/1000);return s<5?'just now':s<90?s+' seconds ago':Math.round(s/60)+' minutes ago'};
+async function cloudUi(msg){
+ if(view!=='settings'||!$('c_ctl'))return;const st=api.cloudStatus?await api.cloudStatus():{connected:false};
+ if(!st.connected&&!msg&&$('c_msg').textContent)return;
+ if(!st.connected){
+  if(!$('c_pin'))$('c_ctl').innerHTML='<input id="c_pin" type="password" placeholder="Your PIN" style="height:38px;width:150px;border-radius:8px;border:1px solid var(--divider);background:var(--bg);color:#fff;padding:0 10px;font-size:15px"> <button class="btn primary" id="c_go" style="height:38px;padding:0 14px;font-size:15px">Connect</button>';
+  $('c_msg').textContent=msg||'Not connected. Type the PIN you made on your iPhone, then click Connect.';
+  $('c_go').onclick=async()=>{$('c_msg').textContent='Connecting...';const r=await api.cloudConnect($('c_pin').value);if(r.ok){$('c_ctl').innerHTML='';await refresh();view='settings';render()}else cloudUi(r.error||'Could not connect')};
+  $('c_pin').onkeydown=e=>{if(e.key==='Enter')$('c_go').click()};
+ }else{
+  if(!$('c_off'))$('c_ctl').innerHTML='<button class="btn" id="c_off" style="height:38px;padding:0 14px;font-size:15px">Disconnect</button>';
+  $('c_off').onclick=async()=>{await api.cloudDisconnect();$('c_ctl').innerHTML='';cloudUi()};
+  $('c_msg').innerHTML=st.error?'<span style="color:var(--red)">'+esc(st.error)+'</span> Changes are saved here and will go out when it reconnects.':'<span style="color:var(--green)">Connected.</span> Last synced '+ago(st.lastSync)+(st.pending?' · '+st.pending+' change'+(st.pending===1?'':'s')+' waiting':'');
+ }}
+setInterval(()=>{if(view==='settings')cloudUi()},3000);
+if(window.api&&api.onCallsChanged)api.onCallsChanged(()=>{if(!modal.classList.contains('show')&&view!=='settings')refresh();else load()});
 $('view').onclick=async e=>{
  const ph=e.target.closest('[data-phone]');if(ph){api.phone(ph.dataset.phone);return}
- const a=e.target.closest('[data-act]');if(a){await api.updateCall(+a.dataset.id,{action:a.dataset.act});return refresh()}
- const c=e.target.closest('.card');if(c)openDetail(+c.dataset.id)};
+ const a=e.target.closest('[data-act]');if(a){await api.updateCall(a.dataset.id,{action:a.dataset.act});return refresh()}
+ const c=e.target.closest('.card');if(c)openDetail(c.dataset.id)};
 // ---- modals ----
 const modal=$('modal'),box=$('box');const closeM=()=>modal.classList.remove('show');
 modal.onclick=e=>{if(e.target===modal)closeM()};
@@ -158,7 +176,7 @@ function openAdd(){
   if(r.error){$('a_err').textContent=r.error;return}closeM();await refresh()};
 }
 function openDetail(id){
- const c=calls.find(x=>x.id===id);if(!c)return;const[dd,tt]=dtParts(c.at);const done=isDone(c);
+ const c=calls.find(x=>String(x.id)===String(id));if(!c)return;const[dd,tt]=dtParts(c.at);const done=isDone(c);
  box.innerHTML=`<h2>${esc(c.name)}</h2><div class="j" style="font-size:20px;font-weight:700">${esc(c.job)}</div><div class="o" style="font-size:18px">${esc(c.topic)}</div><div style="font-size:20px;margin:6px 0">${phoneLink(c)}</div>${c.notes?`<div class="o" style="margin-bottom:8px">${esc(c.notes)}</div>`:''}
  <div class="two"><div class="f"><span>Date</span><input id="d_date" type="date" value="${dd}"></div><div class="f"><span>Time</span><input id="d_time" type="time" value="${tt}"></div></div>
  <div class="err" id="d_err"></div><div class="acts"><button class="btn primary" id="d_resch">Reschedule</button>${done?'':'<button class="btn" id="d_init">Call Initiated</button><button class="btn" id="d_done">Mark completed</button><button class="btn" id="d_cancel">Cancel call</button>'}<button class="btn" id="d_del">Delete</button><button class="btn" id="d_close">Close</button></div>`;
@@ -171,5 +189,5 @@ function openDetail(id){
  box.querySelector('[data-phone]').onclick=e=>api.phone(e.target.dataset.phone);
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
-refresh();setInterval(()=>{if(!modal.classList.contains('show'))refresh()},15000);
+refresh();setInterval(()=>{if(!modal.classList.contains('show')&&view!=='settings')refresh()},15000);
 </script></body></html>
