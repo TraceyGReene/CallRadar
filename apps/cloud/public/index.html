@@ -150,7 +150,7 @@ function renderList() {
   $('dayTitle').innerHTML = (dayOffset === 0 ? 'Today' : dayOffset === 1 ? 'Tomorrow' : fmtDay(s).split(',')[0]) + '<small>' + esc(fmtDay(s)) + '</small>';
   const list = calls.filter((c) => c.at >= s && c.at < e).sort((a, b) => a.at - b.at);
   $('list').innerHTML = list.length ? list.map((c) => {
-    const tag = c.status === 'scheduled' ? '' : '<span class="tag">' + esc(c.status.toUpperCase()) + '</span>';
+    const tag = c.status === 'scheduled' ? (c.acknowledged ? '<span class="tag">ACKNOWLEDGED</span>' : '') : '<span class="tag">' + esc(c.status.toUpperCase()) + '</span>';
     return `<div class="card" data-id="${esc(c.id)}">${tag}<div class="time">${esc(fmtTime(c.at))}</div><div class="name">${esc(c.name)}</div><div class="job">${esc(c.job)}</div><div class="topic">${esc(c.topic)}</div><div class="phone">${esc(c.phone)}</div></div>`;
   }).join('') : '<div class="empty">No calls scheduled</div>';
   $('list').querySelectorAll('.card').forEach((el) => el.onclick = () => openDetail(el.dataset.id));
