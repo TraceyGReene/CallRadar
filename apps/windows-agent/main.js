@@ -5,6 +5,13 @@ const fs = require('fs');
 const log = (m) => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'log.txt'), new Date().toISOString() + ' ' + m + '\n'); } catch {} };
 process.on('uncaughtException', (e) => { log('ERR ' + (e.stack || e)); dialog.showErrorBox('CallRadar error', String(e.stack || e)); });
 process.on('unhandledRejection', (e) => { log('REJ ' + (e && e.stack || e)); dialog.showErrorBox('CallRadar error', String(e && e.stack || e)); });
+// Only one CallRadar at a time: a newly started copy makes the running copy close, then takes over.
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  log('another copy is running; asking it to close');
+  if (process.argv.includes('--retried')) app.exit(0);
+  else setTimeout(() => { app.relaunch({ args: process.argv.slice(1).concat('--retried') }); app.exit(0); }, 2500);
+} else app.on('second-instance', () => { log('a newer copy started; closing this one'); app.exit(0); });
 const makeStore = require('./store');
 const cloud = require('./cloud-sync');
 const crypto = require('crypto');
@@ -70,6 +77,7 @@ function tick() {
   alertWin.webContents.send('alert', { call: a.c, view: a.v, now, sound: soundInfo() });
 }
 app.whenReady().then(async () => {
+  if (!gotLock) return;
   L = require(fs.existsSync(path.join(__dirname, 'core', 'lifecycle.cjs')) ? './core/lifecycle.cjs' : '../../packages/core/lifecycle.cjs');
   B = require(fs.existsSync(path.join(__dirname, 'core', 'business-days.cjs')) ? './core/business-days.cjs' : '../../packages/calendar/business-days.cjs');
   store = makeStore(app.getPath('userData'));
