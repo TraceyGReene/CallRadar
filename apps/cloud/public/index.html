@@ -1,1 +1,291 @@
-<!doctype html><title>CallRadar</title><p>CallRadar cloud is running.
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CallRadar">
+<meta name="theme-color" content="#1D2028">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<title>CallRadar</title>
+<style>
+:root{--bg:#101217;--header:#1D2028;--panel:#1B1E26;--card:#20242E;--btn:#242832;--primary:#2563EB;--gold-border:#D4AF37;--gold:#FFD700;--red:#FF4545;--green:#4ADE80;--silver:#C0C0C0;--muted:#A0A5B0;--divider:#30343D}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:#fff;font-family:-apple-system,system-ui,"Segoe UI",sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
+button{font-family:inherit;color:#fff}
+.hidden{display:none!important}
+.bar{background:var(--header);display:flex;align-items:center;justify-content:space-between;padding:14px 16px;font-weight:800;font-size:20px;letter-spacing:1px}
+.bar .t{color:var(--gold)}
+.bar button{background:none;border:0;font-size:22px;color:var(--muted);padding:4px 8px}
+.wrap{padding:14px 16px 90px}
+.btn{border:2px solid var(--gold-border);border-radius:12px;background:var(--btn);font-weight:800;font-size:16px;padding:14px 12px;width:100%}
+.btn.primary{background:var(--primary)}
+.btn.red{border-color:var(--red);color:var(--red)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.day{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px}
+.day h2{font-size:22px;font-weight:800;color:var(--gold)}
+.day small{display:block;color:var(--muted);font-weight:600;font-size:13px}
+.day button{background:var(--btn);border:1px solid var(--divider);border-radius:10px;font-size:22px;width:46px;height:42px}
+.card{background:var(--card);border:1px solid var(--divider);border-radius:14px;padding:14px;margin-bottom:10px}
+.card .time{font-weight:800;font-size:17px}
+.name{color:var(--gold);font-weight:800;font-size:19px}
+.job{color:var(--green);font-weight:700;font-size:15px}
+.topic{color:var(--silver);font-size:15px}
+.phone{color:var(--gold);font-weight:700}
+.tag{float:right;font-size:12px;font-weight:800;color:var(--muted);border:1px solid var(--divider);border-radius:8px;padding:3px 7px}
+.empty{text-align:center;color:var(--muted);padding:40px 0;font-size:17px}
+.fab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom))}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;z-index:20}
+.sheet>div{background:var(--panel);border-radius:18px 18px 0 0;width:100%;max-height:92%;overflow:auto;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
+.sheet h3{font-size:20px;margin-bottom:12px;color:var(--gold)}
+label{display:block;color:var(--muted);font-size:13px;font-weight:700;margin:10px 0 4px}
+input,textarea{width:100%;background:var(--bg);border:1px solid var(--divider);border-radius:10px;color:#fff;font-size:17px;padding:12px;font-family:inherit}
+.err{color:var(--red);font-weight:700;margin-top:8px;min-height:20px}
+.center{max-width:420px;margin:0 auto;padding:60px 20px;text-align:center}
+.center h1{color:var(--gold);letter-spacing:2px;margin-bottom:6px}
+.center p{color:var(--muted);margin-bottom:22px}
+.center input{margin-bottom:12px;text-align:center}
+/* alert */
+#alert{position:fixed;inset:0;background:var(--bg);z-index:30;overflow:auto;padding:env(safe-area-inset-top) 16px calc(16px + env(safe-area-inset-bottom))}
+#alert .x{position:absolute;right:14px;top:calc(10px + env(safe-area-inset-top));background:none;border:0;font-size:26px;color:var(--muted)}
+#alert .lab{margin-top:28px;font-weight:800;letter-spacing:1px;font-size:17px;color:var(--gold);text-align:center}
+#alert .lab.red{color:var(--red)}
+#alert .timer{font-size:84px;font-weight:800;text-align:center;color:var(--gold);font-variant-numeric:tabular-nums;margin-top:6px}
+#alert .timer.red{color:var(--red)}
+#alert .sub{text-align:center;color:var(--muted);font-weight:700;letter-spacing:1px;font-size:13px}
+.prog{height:8px;background:var(--divider);border-radius:6px;margin:16px 0 18px;overflow:hidden}
+.prog>i{display:block;height:100%;background:var(--red);border-radius:6px}
+#alert .info{background:var(--card);border:2px solid var(--gold-border);border-radius:16px;padding:16px;margin-bottom:16px}
+#alert .info .name{font-size:26px}#alert .info .job{font-size:18px;margin-top:4px}#alert .info .topic{font-size:17px;margin-top:6px}#alert .info .phone{font-size:20px;margin-top:8px}
+#alert .btn{margin-bottom:10px;padding:18px 12px;font-size:17px}
+.note{color:var(--muted);font-size:13px;text-align:center;margin-top:10px;line-height:1.4}
+.toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));background:var(--card);border:1px solid var(--gold-border);border-radius:12px;padding:12px;z-index:50;font-weight:700;text-align:center}
+</style>
+</head>
+<body>
+
+<div id="auth" class="center hidden">
+  <h1>CALLRADAR</h1>
+  <p id="authMsg">Enter your PIN</p>
+  <input id="pin" type="password" autocomplete="current-password" placeholder="PIN" inputmode="text">
+  <input id="pin2" type="password" placeholder="Type it again" class="hidden">
+  <button class="btn primary" id="authGo">SIGN IN</button>
+  <div class="err" id="authErr"></div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="bar"><span class="t">CALLRADAR</span><button id="gear" aria-label="Settings">⚙</button></div>
+  <div class="wrap">
+    <div class="day">
+      <button id="prev">‹</button>
+      <h2 id="dayTitle"></h2>
+      <button id="next">›</button>
+    </div>
+    <div id="list"></div>
+  </div>
+  <div class="fab"><button class="btn primary" id="addBtn">+ ADD CALL</button></div>
+</div>
+
+<div id="alert" class="hidden"></div>
+<div id="sheet" class="sheet hidden"><div id="sheetBody"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script type="module">
+import * as L from '/lifecycle.js';
+const $ = (id) => document.getElementById(id);
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (_) {} } };
+let token = store.get('cr_token'), calls = [], skew = 0, dayOffset = 0, dismissed = {}, activeId = null, openedId = null;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const now = () => Date.now() + skew;
+const fmtTime = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const fmtDay = (t) => new Date(t).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add('hidden'), 3500); }
+
+async function api(path, opts = {}) {
+  const r = await fetch('/api' + path, { method: opts.method || 'GET', headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && token && path !== '/login') { signOut(); throw new Error('Sign in again'); }
+  if (!r.ok) throw new Error(j.error || 'Something went wrong');
+  return j;
+}
+
+/* ---------- sign in ---------- */
+async function showAuth() {
+  $('app').classList.add('hidden'); $('auth').classList.remove('hidden');
+  let setup = true;
+  try { setup = (await api('/status')).setup; } catch (_) { $('authErr').textContent = 'No connection'; }
+  $('pin2').classList.toggle('hidden', setup);
+  $('authMsg').textContent = setup ? 'Enter your PIN' : 'First time: make a PIN (6 or more characters)';
+  $('authGo').textContent = setup ? 'SIGN IN' : 'CREATE PIN';
+  $('authGo').onclick = async () => {
+    const pin = $('pin').value; $('authErr').textContent = '';
+    if (!setup && pin !== $('pin2').value) { $('authErr').textContent = 'The two PINs are different'; return; }
+    try { const j = await api(setup ? '/login' : '/setup', { method: 'POST', body: { pin, device: 'iPhone' } }); token = j.token; store.set('cr_token', token); $('pin').value = $('pin2').value = ''; start(); }
+    catch (e) { $('authErr').textContent = e.message; }
+  };
+}
+function signOut() { token = null; store.del('cr_token'); calls = []; showAuth(); }
+
+/* ---------- data ---------- */
+async function refresh() {
+  if (!token) return;
+  try { const j = await api('/calls'); skew = j.now - Date.now(); calls = j.calls; render(); } catch (_) {}
+}
+async function act(id, body) {
+  try { const j = await api('/calls/' + encodeURIComponent(id), { method: 'PATCH', body }); const i = calls.findIndex((c) => c.id === id); if (i >= 0) calls[i] = j.call; render(); return j.call; }
+  catch (e) { toast(e.message); }
+}
+
+/* ---------- main list ---------- */
+function dayRange() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + dayOffset); const s = d.getTime(); d.setDate(d.getDate() + 1); return [s, d.getTime()]; }
+function renderList() {
+  const [s, e] = dayRange();
+  $('dayTitle').innerHTML = (dayOffset === 0 ? 'Today' : dayOffset === 1 ? 'Tomorrow' : fmtDay(s).split(',')[0]) + '<small>' + esc(fmtDay(s)) + '</small>';
+  const list = calls.filter((c) => c.at >= s && c.at < e).sort((a, b) => a.at - b.at);
+  $('list').innerHTML = list.length ? list.map((c) => {
+    const tag = c.status === 'scheduled' ? '' : '<span class="tag">' + esc(c.status.toUpperCase()) + '</span>';
+    return `<div class="card" data-id="${esc(c.id)}">${tag}<div class="time">${esc(fmtTime(c.at))}</div><div class="name">${esc(c.name)}</div><div class="job">${esc(c.job)}</div><div class="topic">${esc(c.topic)}</div><div class="phone">${esc(c.phone)}</div></div>`;
+  }).join('') : '<div class="empty">No calls scheduled</div>';
+  $('list').querySelectorAll('.card').forEach((el) => el.onclick = () => openDetail(el.dataset.id));
+}
+
+/* ---------- alert ---------- */
+function pickActive() {
+  const order = { overdue: 4, due: 3, imminent: 2, initial: 1 };
+  let best = null, bs = 0;
+  for (const c of calls) { const st = L.stageOf(c, now()); if (!order[st]) continue; if (dismissed[c.id] === st) continue; if (order[st] > bs) { best = c; bs = order[st]; } }
+  return best;
+}
+function renderAlert() {
+  let c = openedId ? calls.find((x) => x.id === openedId && L.stageOf(x, now()) !== 'none') : null;
+  if (!c) { openedId = null; c = pickActive(); }
+  const el = $('alert');
+  if (!c) { el.classList.add('hidden'); activeId = null; return; }
+  const v = L.view(c, now()), red = v.stage === 'due' || v.stage === 'overdue';
+  if (activeId !== c.id + ':' + v.stage) {
+    activeId = c.id + ':' + v.stage;
+    el.innerHTML = `<button class="x" id="aX">✕</button><div class="lab" id="aLab"></div><div class="timer" id="aTim"></div><div class="sub" id="aSub"></div>
+      <div class="prog"><i id="aProg"></i></div>
+      <div class="info"><div class="name">${esc(c.name)}</div><div class="job">${esc(c.job)}</div><div class="topic">${esc(c.topic)}</div><div class="phone">${esc(c.phone)}</div></div>
+      <button class="btn primary" id="aPrimary"></button>
+      <a href="tel:${esc(c.phone.replace(/[^0-9+]/g, ''))}" style="text-decoration:none"><button class="btn" type="button">CALL ${esc(c.phone)}</button></a>
+      <div class="row"><button class="btn" id="aSnooze">SNOOZE</button><button class="btn" id="aResched">RESCHEDULE</button></div>`;
+    $('aX').onclick = () => { dismissed[c.id] = v.stage; openedId = null; renderAlert(); };
+    $('aPrimary').onclick = async () => {
+      const st = L.stageOf(c, now());
+      await act(c.id, { action: st === 'initial' ? 'acknowledge' : st === 'imminent' ? 'acknowledgeImminent' : 'initiated' });
+      if (st === 'imminent' || st === 'initial') dismissed[c.id] = st;
+    };
+    $('aSnooze').onclick = () => act(c.id, { action: 'snooze' });
+    $('aResched').onclick = () => openReschedule(c);
+    el.classList.remove('hidden');
+  }
+  $('aLab').textContent = v.label; $('aLab').className = 'lab' + (red ? ' red' : '');
+  $('aTim').textContent = v.timer; $('aTim').className = 'timer' + (red ? ' red' : '');
+  $('aSub').textContent = v.sub; $('aProg').style.width = (red ? 100 : Math.round(v.progress * 100)) + '%';
+  $('aPrimary').textContent = v.primary;
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html) { $('sheetBody').innerHTML = html; $('sheet').classList.remove('hidden'); }
+function closeSheet() { $('sheet').classList.add('hidden'); $('sheetBody').innerHTML = ''; }
+$('sheet').onclick = (e) => { if (e.target === $('sheet')) closeSheet(); };
+const localInput = (t) => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+
+function openAdd() {
+  const d = new Date(); d.setMinutes(d.getMinutes() + 30 - (d.getMinutes() % 5)); d.setDate(d.getDate() + dayOffset);
+  openSheet(`<h3>Add Call</h3>
+    <label>CANDIDATE NAME</label><input id="fName" autocomplete="off">
+    <label>JOB TITLE</label><input id="fJob" autocomplete="off">
+    <label>DISCUSSION TOPIC</label><input id="fTopic" autocomplete="off">
+    <label>PHONE NUMBER</label><input id="fPhone" type="tel" autocomplete="off">
+    <label>DATE AND TIME</label><input id="fAt" type="datetime-local" value="${localInput(d.getTime())}">
+    <div class="err" id="fErr"></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="fCancel">CANCEL</button><button class="btn primary" id="fSave">SAVE CALL</button></div>`);
+  $('fCancel').onclick = closeSheet;
+  $('fSave').onclick = async () => {
+    const b = { name: $('fName').value, job: $('fJob').value, topic: $('fTopic').value, phone: $('fPhone').value, at: new Date($('fAt').value).getTime() };
+    const miss = ['name', 'job', 'topic', 'phone'].find((k) => !b[k].trim());
+    if (miss) { $('fErr').textContent = 'Fill in ' + { name: 'name', job: 'job title', topic: 'topic', phone: 'phone number' }[miss]; return; }
+    if (!Number.isFinite(b.at)) { $('fErr').textContent = 'Pick a date and time'; return; }
+    try { await api('/calls', { method: 'POST', body: b }); closeSheet(); await refresh(); toast('Call saved'); } catch (e) { $('fErr').textContent = e.message; }
+  };
+}
+function openReschedule(c) {
+  openSheet(`<h3>Reschedule</h3><div class="name">${esc(c.name)}</div><label>NEW DATE AND TIME</label><input id="rAt" type="datetime-local" value="${localInput(Math.max(c.at, now()) + 30 * 60000)}"><div class="err" id="rErr"></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="rCancel">CANCEL</button><button class="btn primary" id="rSave">SAVE</button></div>`);
+  $('rCancel').onclick = closeSheet;
+  $('rSave').onclick = async () => { const at = new Date($('rAt').value).getTime(); if (!(at > now())) { $('rErr').textContent = 'Pick a future time'; return; }
+    const r = await act(c.id, { action: 'reschedule', at }); if (r) { closeSheet(); openedId = null; dismissed[c.id] = null; renderAlert(); toast('Rescheduled'); } };
+}
+function openDetail(id) {
+  const c = calls.find((x) => x.id === id); if (!c) return;
+  openSheet(`<h3>${esc(fmtDay(c.at))} · ${esc(fmtTime(c.at))}</h3>
+    <div class="name">${esc(c.name)}</div><div class="job">${esc(c.job)}</div><div class="topic">${esc(c.topic)}</div><div class="phone" style="margin-bottom:14px">${esc(c.phone)}</div>
+    <a href="tel:${esc(c.phone.replace(/[^0-9+]/g, ''))}" style="text-decoration:none"><button class="btn" type="button" style="margin-bottom:10px">CALL NOW</button></a>
+    <div class="row" style="margin-bottom:10px"><button class="btn" id="dInit">CALL INITIATED</button><button class="btn" id="dDone">COMPLETE</button></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn" id="dRes">RESCHEDULE</button><button class="btn red" id="dCan">CANCEL CALL</button></div>
+    <button class="btn" id="dClose">CLOSE</button>`);
+  $('dClose').onclick = closeSheet;
+  $('dInit').onclick = async () => { await act(id, { action: 'initiated' }); closeSheet(); };
+  $('dDone').onclick = async () => { await act(id, { action: 'complete' }); closeSheet(); };
+  $('dCan').onclick = async () => { await act(id, { action: 'cancel' }); closeSheet(); };
+  $('dRes').onclick = () => openReschedule(c);
+}
+
+/* ---------- settings + push ---------- */
+const standalone = () => window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const b64uToBytes = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, (c) => c.charCodeAt(0)); };
+async function enablePush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error(standalone() ? 'Alerts are not supported on this phone' : 'Open CallRadar from the Home Screen icon first');
+  const reg = await navigator.serviceWorker.ready;
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('Alerts were not allowed');
+  const { publicKey } = await api('/vapid');
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(publicKey) });
+  await api('/push/subscribe', { method: 'POST', body: { subscription: sub.toJSON(), device: 'iPhone' } });
+}
+function openSettings() {
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  openSheet(`<h3>Settings</h3>
+    <div class="note" style="text-align:left;margin:0 0 12px">Alerts: <b style="color:${perm === 'granted' ? 'var(--green)' : 'var(--red)'}">${perm === 'granted' ? 'ON' : 'OFF'}</b></div>
+    <button class="btn primary" id="sOn" style="margin-bottom:10px">TURN ON ALERTS</button>
+    <button class="btn" id="sTest" style="margin-bottom:10px">SEND TEST ALERT</button>
+    <button class="btn" id="sOut" style="margin-bottom:10px">SIGN OUT</button>
+    <button class="btn" id="sClose">CLOSE</button><div class="err" id="sErr"></div>`);
+  $('sClose').onclick = closeSheet;
+  $('sOn').onclick = async () => { try { await enablePush(); $('sErr').style.color = 'var(--green)'; $('sErr').textContent = 'Alerts are on'; } catch (e) { $('sErr').style.color = ''; $('sErr').textContent = e.message; } };
+  $('sTest').onclick = async () => { try { const r = await api('/push/test', { method: 'POST' }); $('sErr').style.color = r.sent ? 'var(--green)' : ''; $('sErr').textContent = r.sent ? 'Sent. Lock your phone and wait a few seconds.' : 'No phone is signed up for alerts yet. Tap TURN ON ALERTS.'; } catch (e) { $('sErr').textContent = e.message; } };
+  $('sOut').onclick = () => { closeSheet(); signOut(); };
+}
+
+/* ---------- wiring ---------- */
+function render() { if (!token) return; renderList(); renderAlert(); }
+$('prev').onclick = () => { dayOffset--; renderList(); };
+$('next').onclick = () => { dayOffset++; renderList(); };
+$('addBtn').onclick = openAdd;
+$('gear').onclick = openSettings;
+
+function openFromUrl(u) { try { const id = new URL(u, location.origin).searchParams.get('call'); if (id) { openedId = id; dismissed[id] = null; refresh().then(renderAlert); } } catch (_) {} }
+let started = false;
+function start() {
+  $('auth').classList.add('hidden'); $('app').classList.remove('hidden');
+  if (started) { refresh(); return; } started = true;
+  refresh().then(() => openFromUrl(location.href));
+  setInterval(render, 1000);
+  setInterval(refresh, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'open') openFromUrl(e.data.url); });
+}
+if (token) start(); else showAuth();
+</script>
+</body>
+</html>
