@@ -40,7 +40,7 @@ button{font-family:inherit;color:#fff}
 .topic{color:var(--silver);font-size:15px}
 .phone{color:var(--gold);font-weight:700}
 .tag{float:right;font-size:12px;font-weight:800;color:var(--muted);border:1px solid var(--divider);border-radius:8px;padding:3px 7px}
-.empty{text-align:center;color:var(--muted);padding:40px 0;font-size:17px}
+.seg{display:flex;gap:8px;margin:2px 0 8px}.seg button{flex:1;background:var(--btn);border:1px solid var(--divider);border-radius:10px;height:38px;font-weight:800;color:var(--muted);letter-spacing:.5px}.seg button.on{color:var(--gold);border-color:var(--gold)}.grp{color:var(--gold);font-weight:800;font-size:17px;margin:16px 2px 6px}.grp small{color:var(--muted);font-weight:600;font-size:13px;margin-left:6px}.empty{text-align:center;color:var(--muted);padding:40px 0;font-size:17px}
 .fab{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom))}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;z-index:20}
 .sheet>div{background:var(--panel);border-radius:18px 18px 0 0;width:100%;max-height:92%;overflow:auto;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
@@ -83,6 +83,7 @@ input,textarea{width:100%;background:var(--bg);border:1px solid var(--divider);b
 <div id="app" class="hidden">
   <div class="bar"><span class="t">CALLRADAR</span><button id="gear" aria-label="Settings">⚙</button></div>
   <div class="wrap">
+    <div class="seg"><button id="modeDay" class="on">DAY</button><button id="modeUp">UPCOMING</button></div>
     <div class="day">
       <button id="prev">‹</button>
       <h2 id="dayTitle"></h2>
@@ -101,7 +102,7 @@ input,textarea{width:100%;background:var(--bg);border:1px solid var(--divider);b
 import * as L from '/lifecycle.js';
 const $ = (id) => document.getElementById(id);
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (_) {} } };
-let token = store.get('cr_token'), calls = [], skew = 0, dayOffset = 0, dismissed = {}, activeId = null, openedId = null;
+let token = store.get('cr_token'), calls = [], skew = 0, dayOffset = 0, mode = 'day', dismissed = {}, activeId = null, openedId = null;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const now = () => Date.now() + skew;
 const fmtTime = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -145,7 +146,31 @@ async function act(id, body) {
 
 /* ---------- main list ---------- */
 function dayRange() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + dayOffset); const s = d.getTime(); d.setDate(d.getDate() + 1); return [s, d.getTime()]; }
+function cardHtml(c) {
+  const tag = c.status === 'scheduled' ? (c.acknowledged ? '<span class="tag">ACKNOWLEDGED</span>' : '') : '<span class="tag">' + esc(c.status.toUpperCase()) + '</span>';
+  return `<div class="card" data-id="${esc(c.id)}">${tag}<div class="time">${esc(fmtTime(c.at))}</div><div class="name">${esc(c.name)}</div><div class="job">${esc(c.job)}</div><div class="topic">${esc(c.topic)}</div><div class="phone">${esc(c.phone)}</div></div>`;
+}
+function upcomingDays() {
+  const out = []; const d = new Date(); d.setHours(0, 0, 0, 0);
+  while (out.length < 7) { const wd = d.getDay(); if (wd !== 0 && wd !== 6) out.push(d.getTime()); d.setDate(d.getDate() + 1); }
+  return out;
+}
+function renderUpcoming() {
+  const days = upcomingDays();
+  const open = (c) => c.status === 'scheduled' || c.status === 'initiated';
+  $('list').innerHTML = days.map((s, i) => {
+    const e = new Date(s); e.setDate(e.getDate() + 1);
+    const list = calls.filter((c) => c.at >= s && c.at < e.getTime() && open(c)).sort((a, b) => a.at - b.at);
+    const title = (i === 0 ? 'Today' : fmtDay(s).split(',')[0]);
+    return `<div class="grp">${esc(title)}<small>${esc(fmtDay(s).split(', ').slice(1).join(', '))} · ${list.length} ${list.length === 1 ? 'call' : 'calls'}</small></div>` +
+      (list.length ? list.map(cardHtml).join('') : '<div class="empty" style="padding:10px 0;font-size:15px">No calls</div>');
+  }).join('');
+  $('list').querySelectorAll('.card').forEach((el) => el.onclick = () => openDetail(el.dataset.id));
+}
 function renderList() {
+  document.querySelector('.day').classList.toggle('hidden', mode === 'up');
+  $('modeDay').classList.toggle('on', mode === 'day'); $('modeUp').classList.toggle('on', mode === 'up');
+  if (mode === 'up') return renderUpcoming();
   const [s, e] = dayRange();
   $('dayTitle').innerHTML = (dayOffset === 0 ? 'Today' : dayOffset === 1 ? 'Tomorrow' : fmtDay(s).split(',')[0]) + '<small>' + esc(fmtDay(s)) + '</small>';
   const list = calls.filter((c) => c.at >= s && c.at < e).sort((a, b) => a.at - b.at);
@@ -269,6 +294,8 @@ function openSettings() {
 
 /* ---------- wiring ---------- */
 function render() { if (!token) return; renderList(); renderAlert(); }
+$('modeDay').onclick = () => { mode = 'day'; renderList(); };
+$('modeUp').onclick = () => { mode = 'up'; renderList(); };
 $('prev').onclick = () => { dayOffset--; renderList(); };
 $('next').onclick = () => { dayOffset++; renderList(); };
 $('addBtn').onclick = openAdd;
